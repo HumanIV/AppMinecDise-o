@@ -6,6 +6,7 @@ import {
   cilBook,
   cilReportSlash,
   cilStar,
+  cilUser,
 } from '@coreui/icons'
 import { CNavGroup, CNavItem, CNavTitle } from '@coreui/react'
 
@@ -32,7 +33,55 @@ const _nav = [
         name: 'Panel Administrativo',
         to: '/AdminPanel',
       },
+      {
+        component: CNavItem,
+        name: 'Administración Financiera',
+        to: '/AdministracionFinanciera',
+      },
+      {
+        component: CNavItem,
+        name: 'Planificación y Presupuesto ',
+        to: '/Planificacion',
+      },
+      /*{
+        component: CNavItem,
+        name: 'Servicios',
+        to: '/Servicios',
+      },*/
+      {
+        component: CNavItem,
+        name: 'Inventario',
+        to: '/Inventario',
+      },
+      /*{
+        component: CNavItem,
+        name: 'Documentación',
+        to: '/Documentacion',
+      },
+      {
+        component: CNavItem,
+        name: 'Auditoría',
+        to: '/Auditoria',
+      },*/
     ],
+  },
+  {
+    component: CNavGroup,
+    name: 'Empleado',
+    icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Perfil',
+        to: '/perfilEmpleado',
+      },
+      {
+        component: CNavItem,
+        name:'Solicitudes',
+        to:'/Solicitudes',
+
+      },
+    ]
   },
 
   {
@@ -44,6 +93,26 @@ const _nav = [
         component: CNavItem,
         name: 'Panel de RRHH',
         to: '/PanelRRHH',
+      },
+      {
+        component: CNavItem,
+        name: 'Listado de empleados',
+        to: '/listEmpleados',
+      },
+      {
+        component: CNavItem,
+        name: 'Nuevo empleado',
+        to: '/nuevoEmpleado',
+      },
+      {
+        component: CNavItem,
+        name: 'Expediente',
+        to: '/Expedientes',
+      },
+      {
+        component: CNavItem,
+        name: 'Listado de solicitudes',
+        to: '/listSolicitudes',
       },
     ],
   },

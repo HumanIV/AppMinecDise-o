@@ -1,3 +1,4 @@
+import { element, elementType } from 'prop-types'
 import React from 'react'
 
 // Dashboard
@@ -17,9 +18,8 @@ const Buttons = React.lazy(() => import('./views/buttons/buttons/Buttons'))
 //Users
 const Users = React.lazy(() => import('./views/users/users'))
 
-//Landing pages 
 
-const LandingPages= React.lazy(() => import('./views/pages/LandingPages/LandingPages'))
+
 
 //RUTAS
 
@@ -35,12 +35,53 @@ const AdminPanel = React.lazy(() => import('./views/GestionAdministrativa/AdminP
 
 const PanelRRHH = React.lazy(() => import('./views/RRHH/PanelRRHH'))
 
+//Empleados
+const listEmpleados= React.lazy(()=> import('./views/RRHH/Empleados/listEmpleados'))
+const nuevoEmpleado= React.lazy(()=> import('./views/RRHH/Empleados/nuevoEmpleado'))
+const perfilEmpleado= React.lazy(()=> import('./views/RRHH/Empleados/perfilEmpleado'))
+
+//Expediente
+const Expedientes= React.lazy(()=> import('./views/RRHH/Expedientes/Expedientes'))
+const VerExpediente= React.lazy(()=> import('./views/RRHH/Expedientes/verExpediente'))
+const nuevoExpediente= React.lazy(()=> import('./views/RRHH/Expedientes/nuevoExpediente'))
+
+//solicitudes
+
+const listSolicitudes= React.lazy(()=> import('./views/RRHH/Solicitudes/listSolicitudes'))
+const Solicitudes= React.lazy(()=> import('./views/RRHH/Solicitudes/Solicitudes'))
+
+
+//Vacaciones
+
+const solicitarVacaciones= React.lazy(() => import('./views/RRHH/Vacaciones/solicitarVacaciones'))
+const Vacaciones= React.lazy(() => import('./views/RRHH/Vacaciones/Vacaciones'))
+
+
 //Reportes y Estadísticas
 
 const Reports = React.lazy(() => import('./views/Reportes/Reports'))
 
 
 //FIN RUTAS AGG
+
+
+
+//Rutas gestion administrativas
+
+const AdministracionFinanciera = React.lazy(()=> import('./views/GestionAdministrativa/AdministracionFinanciera/AdministracionFinanciera'))
+
+const Planificacion = React.lazy (()=> import('./views/GestionAdministrativa/Planificacion/Planificacion'))
+
+const Servicios= React.lazy (()=> import ('./views/GestionAdministrativa/Servicios/Servicios'))
+
+const Inventario= React.lazy (()=> import ('./views/GestionAdministrativa/Inventario/Inventario'))
+
+const Documentacion= React.lazy (()=> import ('./views/GestionAdministrativa/Documentacion/Documentacion'))
+
+const Auditoria= React.lazy (()=> import ('./views/GestionAdministrativa/Auditoria/Auditoria'))
+
+
+
 
 
 const routes = [
@@ -65,9 +106,41 @@ const routes = [
   //RUTAS
   {path: '/Inicio', name: 'Inicio', element: Inicio},
   {path: '/AdminPanel', name: 'AdminPanel', element: AdminPanel}, // Gestión Administrativa
+
+
+
+  //modulo rrhh
   {path: '/PanelRRHH', name: 'PanelRRHH', element: PanelRRHH}, // Recursos Humanos RRHH
+  {path:'/listEmpleados', name:'listEmpleados', element:listEmpleados},
+  {path:'/nuevoEmpleado', name:'nuevoEmpleado', element:nuevoEmpleado},
+  {path:'/perfilEmpleado', name:'perfilEmpleado', element:perfilEmpleado},
+  {path:'/Expedientes', name:'Expedientes',element:Expedientes},
+  {path:'/verExpediente/:id', name:'VerExpediente', element:VerExpediente},
+  {path:'/nuevoExpediente',name:'nuevoExpediente', element:nuevoExpediente},
+  {path:'/listSolicitudes',name:'listSolicitudes', element:listSolicitudes},
+  {path:'/Solicitudes', name:'Solicitudes', element:Solicitudes},
+  {path:'/solicitarVacaciones', name:'solicitarVacaciones',element:solicitarVacaciones},
+  {path:'/Vacaciones', name:'Vacaciones', element:Vacaciones},
+  //FIN DEL MODULO RRHH
+
+
+
+
+  
+  //RUTAS GESTION ADMINISTRATIVA
+  {path:'/AdministracionFinanciera', name:'AdministracionFinanciera', element:AdministracionFinanciera},
+  {path:'/Planificacion', name:'Planificacion', element:Planificacion},
+  {path:'/Servicios', name:'Servicios', element:Servicios},
+  {path:'/Inventario', name:'Inventario', element:Inventario},
+  {path:'/Documentacion', name:'Documentacion', element:Documentacion},
+  {path:'/Auditoria', name:'Auditoria', element:Auditoria},
+
+  //fin modulo gestion administrativa
+
+
+
   {path: '/Reports', name: 'Reports', element: Reports}, // Reportes y Estadísticas
-  {path: '/LandingPages', name: 'LandingPages', element: LandingPages},
+
   //FIN RUTAS AGG
 
 

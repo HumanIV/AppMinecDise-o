@@ -1,6 +1,3 @@
-- como primer gran actualizacion se dio paso a la creacion de 3 modulos visualmente completos hasta los momentos como tambien la edicion de el sidevar que corresponde al acceso de dichos modulos estos mismo no tienen funcionalidad mas alla de algo visual pero faltan implementar algunas cosas
+list empleado listo,list solicitudes listo, perfil empleado listo, solicitudes listo
 
-tareas pendientes:
-edicion del modulo users
-creacion de una pagina principal de acceso publico para las demas personas 
-edicion del modulo login/register
+agregar una coherencia en los maps y corregir al 100 los formularios 
