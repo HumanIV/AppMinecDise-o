@@ -31,20 +31,18 @@ const AppBreadcrumb = () => {
 
   const breadcrumbs = getBreadcrumbs(currentLocation)
 
+  const activeRoute = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1].name : 'Inicio'
+
   return (
-    <CBreadcrumb className="my-0">
-      <CBreadcrumbItem href="/">Home</CBreadcrumbItem>
-      {breadcrumbs.map((breadcrumb, index) => {
-        return (
-          <CBreadcrumbItem
-            {...(breadcrumb.active ? { active: true } : { href: breadcrumb.pathname })}
-            key={index}
-          >
-            {breadcrumb.name}
-          </CBreadcrumbItem>
-        )
-      })}
-    </CBreadcrumb>
+    <h2 style={{
+      margin: 0,
+      fontFamily: 'Montserrat, sans-serif',
+      fontWeight: 800,
+      fontSize: '1.75rem',
+      letterSpacing: '-0.5px'
+    }}>
+      {activeRoute}
+    </h2>
   )
 }
 

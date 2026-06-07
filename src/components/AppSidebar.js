@@ -1,56 +1,67 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-
-import {
-  CCloseButton,
-  CSidebar,
-  CSidebarBrand,
-  CSidebarFooter,
-  CSidebarHeader,
-  CSidebarToggler,
-} from '@coreui/react'
 import CIcon from '@coreui/icons-react'
+import { cilArrowCircleLeft, cilArrowCircleRight } from '@coreui/icons'
+import LOGO from '../assets/images/WhatsApp Image 2026-02-10 at 1.09.23 PM.jpeg'
 
 import { AppSidebarNav } from './AppSidebarNav'
-
-import logoPersonalizado from '../assets/images/minecICON.jpeg'
-
-// sidebar nav config
 import navigation from '../_nav'
 
 const AppSidebar = () => {
   const dispatch = useDispatch()
   const unfoldable = useSelector((state) => state.sidebarUnfoldable)
   const sidebarShow = useSelector((state) => state.sidebarShow)
+  const theme = useSelector((state) => state.theme)
+  
+  const [isHovered, setIsHovered] = useState(false)
+  
+  const isExpanded = !unfoldable || isHovered
+  
+  const handleToggle = () => {
+    dispatch({ type: 'set', sidebarUnfoldable: !unfoldable })
+  }
 
   return (
-    <CSidebar
-      className="border-end"
-      colorScheme="dark"
-      position="fixed"
-      unfoldable={unfoldable}
-      visible={sidebarShow}
-      onVisibleChange={(visible) => {
-        dispatch({ type: 'set', sidebarShow: visible })
-      }}
-    >
-      <CSidebarHeader className="border-bottom">
-        <CSidebarBrand to="/" className="d-flex justify-content-center align-items-center w-100 py-3">
-          <img src= {logoPersonalizado} height={60} alt= "Logo personalizado" />
-        </CSidebarBrand> 
-        <CCloseButton
-          className="d-lg-none"
-          dark
+    <>
+      {sidebarShow && (
+        <div 
+          className="ecogest-sidebar-backdrop d-lg-none"
           onClick={() => dispatch({ type: 'set', sidebarShow: false })}
         />
-      </CSidebarHeader>
-      <AppSidebarNav items={navigation} />
-      <CSidebarFooter className="border-top d-none d-lg-flex">
-        <CSidebarToggler
-          onClick={() => dispatch({ type: 'set', sidebarUnfoldable: !unfoldable })}
-        />
-      </CSidebarFooter>
-    </CSidebar>
+      )}
+      
+      <aside 
+        className={`ecogest-floating-sidebar ${theme === 'dark' ? 'dark-mode' : ''} ${sidebarShow ? 'show' : ''} ${isExpanded ? 'expanded' : 'collapsed'}`}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <div className="sidebar-brand-container">
+          <a href="#/" className="brand-link">
+            <div className={`brand-logo ${!isExpanded ? 'small' : 'large'}`}>
+              <img src={LOGO} alt="ECOGEST" />
+            </div>
+            <div className={`brand-text ${!isExpanded ? 'hidden' : ''}`} title={!isExpanded ? 'ECOGEST - Ministerio MINEC' : ''}>
+              <h4>ECOGEST</h4>
+              <span>Ministerio MINEC</span>
+            </div>
+          </a>
+        </div>
+
+        <div className="sidebar-nav-scroll">
+          <AppSidebarNav items={navigation} />
+        </div>
+
+        <div className={`sidebar-footer-container ${!isExpanded ? 'centered' : ''}`}>
+          <div className={`footer-info ${!isExpanded ? 'hidden' : ''}`}>
+            <span className="version">v1.0.0</span>
+            <span className="subtitle">SaaS Premium</span>
+          </div>
+          <button className="collapse-trigger" onClick={handleToggle}>
+            <CIcon icon={unfoldable ? cilArrowCircleRight : cilArrowCircleLeft} size="lg" />
+          </button>
+        </div>
+      </aside>
+    </>
   )
 }
 

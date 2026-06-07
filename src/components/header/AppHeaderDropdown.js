@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   CAvatar,
   CBadge,
@@ -19,74 +19,202 @@ import {
   cilSettings,
   cilTask,
   cilUser,
+  cilChart,
+  cilShieldAlt,
 } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
+import { useColorModes } from '@coreui/react'
 
 import avatar8 from './../../assets/images/avatars/8.jpg'
 
 const AppHeaderDropdown = () => {
+  const { colorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const [isOpen, setIsOpen] = useState(false)
+
+  const dropdownMenuStyle = {
+    background: colorMode === 'dark' 
+      ? 'rgba(15, 26, 21, 0.95)' 
+      : 'rgba(255, 255, 255, 0.95)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    border: colorMode === 'dark'
+      ? '1px solid rgba(76, 175, 80, 0.2)'
+      : '1px solid rgba(76, 175, 80, 0.1)',
+    borderRadius: 'var(--radius-xl)',
+    padding: '0.5rem',
+    minWidth: '280px',
+    boxShadow: 'var(--shadow-xl)',
+    marginTop: '0.5rem',
+    animation: isOpen ? 'fadeInEco 0.2s ease-out' : 'none'
+  }
+
+  const dropdownItemStyle = {
+    padding: '0.625rem 1rem',
+    borderRadius: 'var(--radius-md)',
+    margin: '0.125rem 0',
+    transition: 'var(--transition-fast)',
+    display: 'flex',
+    alignItems: 'center',
+    textDecoration: 'none',
+    color: colorMode === 'dark' ? 'var(--neutral-200)' : 'var(--neutral-700)',
+    border: '1px solid transparent'
+  }
+
+  const dropdownItemHoverStyle = {
+    background: colorMode === 'dark'
+      ? 'rgba(76, 175, 80, 0.15)'
+      : 'rgba(76, 175, 80, 0.08)',
+    borderColor: colorMode === 'dark'
+      ? 'rgba(76, 175, 80, 0.3)'
+      : 'rgba(76, 175, 80, 0.2)'
+  }
+
   return (
-    <CDropdown variant="nav-item">
-      <CDropdownToggle placement="bottom-end" className="py-0 pe-0" caret={false}>
-        <CAvatar src={avatar8} size="md" />
+    <CDropdown 
+      variant="nav-item"
+      onShow={() => setIsOpen(true)}
+      onHide={() => setIsOpen(false)}
+    >
+      <CDropdownToggle 
+        placement="bottom-end" 
+        className="py-0 pe-0 hover-lift" 
+        caret={false}
+        style={{
+          cursor: 'pointer',
+          transition: 'var(--transition-base)'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-2px)'
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)'
+        }}
+      >
+        <CAvatar 
+          src={avatar8} 
+          size="md"
+          style={{
+            border: colorMode === 'dark'
+              ? '2px solid var(--eco-600)'
+              : '2px solid var(--eco-500)',
+            boxShadow: 'var(--shadow-md)',
+            transition: 'var(--transition-base)'
+          }}
+        />
       </CDropdownToggle>
-      <CDropdownMenu className="pt-0" placement="bottom-end">
-        <CDropdownHeader className="bg-body-secondary fw-semibold mb-2">Account</CDropdownHeader>
-        <CDropdownItem href="#">
-          <CIcon icon={cilBell} className="me-2" />
-          Updates
-          <CBadge color="info" className="ms-2">
-            42
-          </CBadge>
+      <CDropdownMenu 
+        className="pt-0 animate-fade-eco" 
+        placement="bottom-end"
+        style={dropdownMenuStyle}
+      >
+        <CDropdownHeader 
+          style={{
+            background: colorMode === 'dark'
+              ? 'rgba(76, 175, 80, 0.1)'
+              : 'rgba(76, 175, 80, 0.05)',
+            padding: '0.75rem 1rem',
+            marginBottom: '0.5rem',
+            borderRadius: 'var(--radius-md)',
+            color: colorMode === 'dark' ? 'var(--eco-300)' : 'var(--eco-700)',
+            fontSize: '0.875rem',
+            fontWeight: 'var(--fw-semibold)',
+            borderBottom: '1px solid transparent'
+          }}
+        >
+          <div className="d-flex align-items-center">
+            <CIcon 
+              icon={cilUser} 
+              className="me-2"
+              style={{
+                color: colorMode === 'dark' ? 'var(--eco-400)' : 'var(--eco-600)'
+              }}
+            />
+            <span>Mi Cuenta</span>
+          </div>
+          <div 
+            style={{
+              fontSize: '0.75rem',
+              fontWeight: 'var(--fw-regular)',
+              color: colorMode === 'dark' ? 'var(--neutral-400)' : 'var(--neutral-500)',
+              marginTop: '0.25rem'
+            }}
+          >
+            Administrador
+          </div>
+        </CDropdownHeader>
+        
+        <CDropdownItem 
+          href="#"
+          style={dropdownItemStyle}
+          onMouseEnter={(e) => Object.assign(e.currentTarget.style, dropdownItemHoverStyle)}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'transparent'
+            e.currentTarget.style.borderColor = 'transparent'
+          }}
+        >
+          <CIcon 
+            icon={cilUser} 
+            className="me-2"
+            style={{
+              color: colorMode === 'dark' ? 'var(--eco-400)' : 'var(--eco-600)'
+            }}
+          />
+          <span>Perfil</span>
         </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilEnvelopeOpen} className="me-2" />
-          Messages
-          <CBadge color="success" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilTask} className="me-2" />
-          Tasks
-          <CBadge color="danger" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilCommentSquare} className="me-2" />
-          Comments
-          <CBadge color="warning" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownHeader className="bg-body-secondary fw-semibold my-2">Settings</CDropdownHeader>
-        <CDropdownItem href="#">
-          <CIcon icon={cilUser} className="me-2" />
-          Profile
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilSettings} className="me-2" />
-          Settings
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilCreditCard} className="me-2" />
-          Payments
-          <CBadge color="secondary" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilFile} className="me-2" />
-          Projects
-          <CBadge color="primary" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownDivider />
-        <CDropdownItem href="#">
-          <CIcon icon={cilLockLocked} className="me-2" />
-          Lock Account
+        
+        <CDropdownDivider 
+          style={{
+            margin: '0.5rem 0',
+            borderColor: colorMode === 'dark' 
+              ? 'rgba(76, 175, 80, 0.2)' 
+              : 'rgba(76, 175, 80, 0.1)'
+          }}
+        />
+      
+        
+    
+
+        <CDropdownDivider 
+          style={{
+            margin: '0.5rem 0',
+            borderColor: colorMode === 'dark' 
+              ? 'rgba(76, 175, 80, 0.2)' 
+              : 'rgba(76, 175, 80, 0.1)'
+          }}
+        />
+        
+        <CDropdownItem 
+          href="#"
+          style={{
+            ...dropdownItemStyle,
+            background: colorMode === 'dark'
+              ? 'rgba(239, 68, 68, 0.1)'
+              : 'rgba(239, 68, 68, 0.05)',
+            color: colorMode === 'dark' ? '#FCA5A5' : '#DC2626'
+          }}
+          onMouseEnter={(e) => Object.assign(e.currentTarget.style, {
+            background: colorMode === 'dark'
+              ? 'rgba(239, 68, 68, 0.2)'
+              : 'rgba(239, 68, 68, 0.1)',
+            borderColor: colorMode === 'dark'
+              ? 'rgba(239, 68, 68, 0.3)'
+              : 'rgba(239, 68, 68, 0.2)'
+          })}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = colorMode === 'dark'
+              ? 'rgba(239, 68, 68, 0.1)'
+              : 'rgba(239, 68, 68, 0.05)'
+            e.currentTarget.style.borderColor = 'transparent'
+          }}
+        >
+          <CIcon 
+            icon={cilLockLocked} 
+            className="me-2"
+            style={{
+              color: colorMode === 'dark' ? '#FCA5A5' : '#DC2626'
+            }}
+          />
+          <span>Cerrar Sesión</span>
         </CDropdownItem>
       </CDropdownMenu>
     </CDropdown>

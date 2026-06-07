@@ -2,150 +2,117 @@ import React from 'react'
 import CIcon from '@coreui/icons-react'
 import {
   cilHome,
-  cilLibraryBuilding,
-  cilBook,
-  cilReportSlash,
-  cilStar,
+  cilInbox,
+  cilDescription,
+  cilFire,
+  cilPeople,
+  cilStorage,
+  cilTruck,
+  cilBriefcase,
+  cilChart,
   cilUser,
+  cilListRich,
+  cilFolderOpen,
 } from '@coreui/icons'
-import { CNavGroup, CNavItem, CNavTitle } from '@coreui/react'
+import { CNavItem, CNavTitle } from '@coreui/react'
 
 const _nav = [
   {
-    component: CNavItem,
+    component: CNavTitle,
     name: 'INICIO',
+  },
+  {
+    component: CNavItem,
+    name: 'Inicio',
     to: '/Inicio',
     icon: <CIcon icon={cilHome} customClassName="nav-icon" />,
   },
 
   {
     component: CNavTitle,
-    name: 'MODULES',
+    name: 'ADMINISTRACIÓN',
+  },
+  {
+    component: CNavItem,
+    name: 'Panel General',
+    to: '/AdminPanel',
+    icon: <CIcon icon={cilChart} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Bandeja Administrativa',
+    to: '/BandejaAdministrativa',
+    icon: <CIcon icon={cilInbox} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Gestión de Trámites',
+    to: '/gestionTramites',
+    icon: <CIcon icon={cilDescription} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Gestión de Denuncias',
+    to: '/gestionDenuncias',
+    icon: <CIcon icon={cilFire} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Equipos de Campo',
+    to: '/cuadrillas',
+    icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Inventario',
+    to: '/Inventario',
+    icon: <CIcon icon={cilStorage} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Proveedores',
+    to: '/Proveedores',
+    icon: <CIcon icon={cilTruck} customClassName="nav-icon" />,
   },
 
   {
-    component: CNavGroup,
-    name: 'Gestion Administrativa',
-    icon: <CIcon icon={cilLibraryBuilding} customClassName="nav-icon" />,
-    items: [
-      {
-        component: CNavItem,
-        name: 'Panel Administrativo',
-        to: '/AdminPanel',
-      },
-      {
-        component: CNavItem,
-        name: 'Administración Financiera',
-        to: '/AdministracionFinanciera',
-      },
-      {
-        component: CNavItem,
-        name: 'Planificación y Presupuesto ',
-        to: '/Planificacion',
-      },
-      /*{
-        component: CNavItem,
-        name: 'Servicios',
-        to: '/Servicios',
-      },*/
-      {
-        component: CNavItem,
-        name: 'Inventario',
-        to: '/Inventario',
-      },
-      /*{
-        component: CNavItem,
-        name: 'Documentación',
-        to: '/Documentacion',
-      },
-      {
-        component: CNavItem,
-        name: 'Auditoría',
-        to: '/Auditoria',
-      },*/
-    ],
+    component: CNavTitle,
+    name: 'RECURSOS HUMANOS',
   },
   {
-    component: CNavGroup,
-    name: 'Empleado',
+    component: CNavItem,
+    name: 'Panel RRHH',
+    to: '/PanelRRHH',
+    icon: <CIcon icon={cilBriefcase} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Empleados',
+    to: '/listEmpleados',
     icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
-    items: [
-      {
-        component: CNavItem,
-        name: 'Perfil',
-        to: '/perfilEmpleado',
-      },
-      {
-        component: CNavItem,
-        name:'Solicitudes',
-        to:'/Solicitudes',
-
-      },
-    ]
+  },
+  {
+    component: CNavItem,
+    name: 'Expedientes',
+    to: '/Expedientes',
+    icon: <CIcon icon={cilFolderOpen} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Solicitudes RRHH',
+    to: '/listSolicitudes',
+    icon: <CIcon icon={cilListRich} customClassName="nav-icon" />,
   },
 
   {
-    component: CNavGroup,
-    name: 'Recursos Humanos',
-    icon: <CIcon icon={cilBook} customClassName="nav-icon" />,
-    items: [
-      {
-        component: CNavItem,
-        name: 'Panel de RRHH',
-        to: '/PanelRRHH',
-      },
-      {
-        component: CNavItem,
-        name: 'Listado de empleados',
-        to: '/listEmpleados',
-      },
-      {
-        component: CNavItem,
-        name: 'Nuevo empleado',
-        to: '/nuevoEmpleado',
-      },
-      {
-        component: CNavItem,
-        name: 'Expediente',
-        to: '/Expedientes',
-      },
-      {
-        component: CNavItem,
-        name: 'Listado de solicitudes',
-        to: '/listSolicitudes',
-      },
-    ],
+    component: CNavTitle,
+    name: 'MI CUENTA',
   },
-
   {
-    component: CNavGroup,
-    name: 'Reportes y Estadísticas',
-    icon: <CIcon icon={cilReportSlash} customClassName="nav-icon" />,
-    items: [
-      {
-        component: CNavItem,
-        name: 'Ver Reportes',
-        to: '/Reports',
-      },
-    ],
-  },
-
-  {
-    component: CNavGroup,
-    name: 'Login',
-    icon: <CIcon icon={cilStar} customClassName="nav-icon" />,
-    items: [
-      {
-        component: CNavItem,
-        name: 'Login',
-        to: '/login',
-      },
-      {
-        component: CNavItem,
-        name: 'Register',
-        to: '/register',
-      },
-    ],
+    component: CNavItem,
+    name: 'Mi Perfil',
+    to: '/Perfil',
+    icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
   },
 ]
 

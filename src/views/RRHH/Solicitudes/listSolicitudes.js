@@ -1,242 +1,209 @@
-    // LISTA DE SOLICITUDES — PANEL RRHH
-    // Con modal para ver solicitud completa
+import React, { useState, useEffect } from 'react'
+import { CContainer, CNav, CNavItem, CNavLink, CPagination, CPaginationItem, CButton, CBadge } from '@coreui/react'
+import CIcon from '@coreui/icons-react'
+import { cilPlus, cilReload, cilListRich, cilCheckCircle, cilXCircle, cilClock } from '@coreui/icons'
 
-    import React, { useState } from 'react'
-    import {
-    CButton,
-    CCard,
-    CCardBody,
-    CCardFooter,
-    CContainer,
-    CCol,
-    CRow,
-    CTable,
-    CTableHead,
-    CTableRow,
-    CTableHeaderCell,
-    CTableBody,
-    CTableDataCell,
-    CPagination,
-    CPaginationItem,
-    CBadge,
-    CFormInput,
-    CDropdown,
-    CDropdownToggle,
-    CDropdownMenu,
-    CDropdownItem,
-    CModal,
-    CModalHeader,
-    CModalBody,
-    CModalFooter,
-    CModalTitle,
-    } from '@coreui/react'
+import useToast from '../../usuarios/_shared/useToast'
+import useSolicitudes from './hooks/useSolicitudes'
+import { TIPOS_SOLICITUD, ESTADOS_SOLICITUD } from './constants/solicitudesConstants'
 
-    import CIcon from '@coreui/icons-react'
-    import { cilZoom } from '@coreui/icons'
+import RrhhPageHeader from '../_shared/RrhhPageHeader'
+import SolicitudesStats from './components/SolicitudesStats'
+import SolicitudesFilters from './components/SolicitudesFilters'
+import SolicitudesTable from './components/SolicitudesTable'
+import SolicitudesModalCrear from './components/SolicitudesModalCrear'
+import SolicitudesModalDetalle from './components/SolicitudesModalDetalle'
+import RrhhEmptyState from '../_shared/RrhhEmptyState'
 
-    const ListSolicitudes = () => {
-    // LISTA DEMO
-    const [solicitudes, setSolicitudes] = useState([
-        {
-        id: 1,
-        tipo: 'Vacaciones',
-        empleado: 'Carlos Méndez',
-        fecha: '2025-01-12',
-        estado: 'Pendiente',
-        motivo: 'Vacaciones anuales correspondientes',
-        },
-        {
-        id: 2,
-        tipo: 'Reposo médico',
-        empleado: 'Lorena Ruiz',
-        fecha: '2025-01-15',
-        estado: 'Aprobada',
-        motivo: 'Informe médico entregado',
-        },
-        {
-        id: 3,
-        tipo: 'Permiso especial',
-        empleado: 'José García',
-        fecha: '2025-02-01',
-        estado: 'Rechazada',
-        motivo: 'No cumple con la política de permisos',
-        },
-    ])
+const ListSolicitudes = () => {
+  const { showToast, ToastContainer } = useToast()
+  const { solicitudes, loading, error, cargarSolicitudes, crearSolicitud, enviarARevision, calcularStats } = useSolicitudes()
 
-    // FILTROS
-    const [searchTerm, setSearchTerm] = useState('')
-    const [filterTipo, setFilterTipo] = useState('')
-    const [filterEstado, setFilterEstado] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterTipo, setFilterTipo] = useState('')
+  const [filterEstado, setFilterEstado] = useState('')
+  const [activeTab, setActiveTab] = useState('todos')
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 8
 
-    // MODAL "VER"
-    const [viewVisible, setViewVisible] = useState(false)
-    const [selected, setSelected] = useState(null)
+  const [detailVisible, setDetailVisible] = useState(false)
+  const [createVisible, setCreateVisible] = useState(false)
+  const [selected, setSelected] = useState(null)
 
-    const openView = (sol) => {
-        setSelected(sol)
-        setViewVisible(true)
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, filterTipo, filterEstado, activeTab])
+
+  const dataFiltered = solicitudes
+    .filter((s) => {
+      const match =
+        s.empleado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.descripcion?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.tipo?.toLowerCase().includes(searchTerm.toLowerCase())
+      const tipoMatch = !filterTipo || s.tipo === filterTipo
+      const estadoMatch = !filterEstado || s.estado === filterEstado
+      const tabMatch =
+        activeTab === 'todos' ||
+        (activeTab === 'pendientes' && s.estado === 'Pendiente') ||
+        (activeTab === 'revision' && s.estado === 'En revisión') ||
+        (activeTab === 'aprobadas' && s.estado === 'Aprobada') ||
+        (activeTab === 'rechazadas' && s.estado === 'Rechazada')
+      return match && tipoMatch && estadoMatch && tabMatch
+    })
+
+  const totalPages = Math.ceil(dataFiltered.length / itemsPerPage) || 1
+  const paginatedData = dataFiltered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+
+  const stats = calcularStats()
+
+  const handleView = (item) => { setSelected(item); setDetailVisible(true) }
+
+  const handleCreate = async (form) => {
+    const data = {
+      ...form,
+      fechaSolicitud: new Date().toISOString().split('T')[0],
+      estado: 'Pendiente',
     }
+    const res = await crearSolicitud(data)
+    showToast(res.success ? 'Solicitud creada exitosamente' : res.error, res.success ? 'success' : 'danger')
+    if (res.success) setCreateVisible(false)
+  }
 
-    const dataFiltered = solicitudes
-        .filter((sol) => sol.empleado.toLowerCase().includes(searchTerm.toLowerCase()))
-        .filter((sol) => (filterTipo ? sol.tipo === filterTipo : true))
-        .filter((sol) => (filterEstado ? sol.estado === filterEstado : true))
+  const clearFilters = () => {
+    setSearchTerm('')
+    setFilterTipo('')
+    setFilterEstado('')
+    setActiveTab('todos')
+  }
 
+  if (loading) {
     return (
-        <>
-        <h1 className="mb-4 fw-bold" style={{ fontSize: '2rem' }}>
-            Lista de Solicitudes
-        </h1>
-
-        <CContainer>
-            {/* FILTROS */}
-            <CCard className="shadow border-0 mb-3">
-            <CCardBody>
-                <h4 className="fw-bold mb-3">Filtros de Búsqueda</h4>
-
-                <CRow className="g-3">
-                <CCol xs={12} md={4}>
-                    <CFormInput
-                    placeholder="Buscar por empleado..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </CCol>
-
-                <CCol xs={12} md={4}>
-                    <CDropdown className="w-100">
-                    <CDropdownToggle color="secondary" className="w-100">
-                        Tipo: {filterTipo || 'Todos'}
-                    </CDropdownToggle>
-                    <CDropdownMenu>
-                        <CDropdownItem onClick={() => setFilterTipo('')}>Todos</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterTipo('Vacaciones')}>
-                        Vacaciones
-                        </CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterTipo('Permiso especial')}>
-                        Permiso especial
-                        </CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterTipo('Reposo médico')}>
-                        Reposo médico
-                        </CDropdownItem>
-                    </CDropdownMenu>
-                    </CDropdown>
-                </CCol>
-
-                <CCol xs={12} md={4}>
-                    <CDropdown className="w-100">
-                    <CDropdownToggle color="secondary" className="w-100">
-                        Estado: {filterEstado || 'Todos'}
-                    </CDropdownToggle>
-                    <CDropdownMenu>
-                        <CDropdownItem onClick={() => setFilterEstado('')}>Todos</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterEstado('Pendiente')}>
-                        Pendiente
-                        </CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterEstado('Aprobada')}>
-                        Aprobada
-                        </CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterEstado('Rechazada')}>
-                        Rechazada
-                        </CDropdownItem>
-                    </CDropdownMenu>
-                    </CDropdown>
-                </CCol>
-                </CRow>
-            </CCardBody>
-            </CCard>
-
-            {/* TABLA */}
-            <CCard className="shadow border-0">
-            <CCardBody>
-                <CTable hover responsive align="middle">
-                <CTableHead color="light">
-                    <CTableRow>
-                    <CTableHeaderCell>Tipo</CTableHeaderCell>
-                    <CTableHeaderCell>Empleado</CTableHeaderCell>
-                    <CTableHeaderCell>Fecha</CTableHeaderCell>
-                    <CTableHeaderCell>Estado</CTableHeaderCell>
-                    <CTableHeaderCell>Acciones</CTableHeaderCell>
-                    </CTableRow>
-                </CTableHead>
-
-                <CTableBody>
-                    {dataFiltered.map((item) => (
-                    <CTableRow key={item.id}>
-                        <CTableDataCell className="fw-bold">{item.tipo}</CTableDataCell>
-                        <CTableDataCell>{item.empleado}</CTableDataCell>
-                        <CTableDataCell>{item.fecha}</CTableDataCell>
-
-                        <CTableDataCell>
-                        <CBadge
-                            color={
-                            item.estado === 'Aprobada'
-                                ? 'success'
-                                : item.estado === 'Pendiente'
-                                ? 'warning'
-                                : 'danger'
-                            }
-                        >
-                            {item.estado}
-                        </CBadge>
-                        </CTableDataCell>
-
-                        <CTableDataCell>
-                        <CButton
-                            color="info"
-                            size="sm"
-                            className="text-white"
-                            onClick={() => openView(item)}
-                        >
-                            Ver <CIcon icon={cilZoom} className="ms-1" />
-                        </CButton>
-                        </CTableDataCell>
-                    </CTableRow>
-                    ))}
-                </CTableBody>
-                </CTable>
-            </CCardBody>
-
-            <CCardFooter>
-                <div className="d-flex justify-content-center">
-                <CPagination>
-                    <CPaginationItem active>1</CPaginationItem>
-                    <CPaginationItem>2</CPaginationItem>
-                    <CPaginationItem>3</CPaginationItem>
-                </CPagination>
-                </div>
-            </CCardFooter>
-            </CCard>
-        </CContainer>
-
-        {/* MODAL VER SOLICITUD */}
-        <CModal visible={viewVisible} onClose={() => setViewVisible(false)}>
-            <CModalHeader>
-            <CModalTitle>Detalles de la Solicitud</CModalTitle>
-            </CModalHeader>
-
-            <CModalBody>
-            {selected && (
-                <>
-                <p><strong>ID:</strong> {selected.id}</p>
-                <p><strong>Tipo:</strong> {selected.tipo}</p>
-                <p><strong>Empleado:</strong> {selected.empleado}</p>
-                <p><strong>Fecha:</strong> {selected.fecha}</p>
-                <p><strong>Estado:</strong> {selected.estado}</p>
-                <p><strong>Motivo:</strong></p>
-                <p>{selected.motivo}</p>
-                </>
-            )}
-            </CModalBody>
-
-            <CModalFooter>
-            <CButton color="secondary" onClick={() => setViewVisible(false)}>
-                Cerrar
-            </CButton>
-            </CModalFooter>
-        </CModal>
-        </>
+      <CContainer fluid className="d-flex justify-content-center align-items-center" style={{ height: '70vh' }}>
+        <div className="text-center">
+          <div className="spinner-border text-success mb-3" role="status" />
+          <p className="text-muted">Cargando solicitudes...</p>
+        </div>
+      </CContainer>
     )
-    }
+  }
 
-    export default ListSolicitudes
+  if (error) {
+    return (
+      <CContainer fluid className="py-5">
+        <div className="text-center">
+          <h5 className="text-danger">Error al cargar solicitudes</h5>
+          <p className="text-muted">{error}</p>
+          <CButton color="danger" onClick={cargarSolicitudes}>Reintentar</CButton>
+        </div>
+      </CContainer>
+    )
+  }
+
+  return (
+    <>
+      <CContainer fluid className="px-0 px-md-4">
+        <RrhhPageHeader
+          icon={cilListRich}
+          title="Gestión de Solicitudes"
+          subtitle="Administra vacaciones, permisos, constancias y licencias del personal"
+          badge={stats.total}
+          actions={[
+            { label: 'Actualizar', icon: cilReload, color: 'outline-secondary', onClick: cargarSolicitudes },
+            { label: 'Nueva Solicitud', icon: cilPlus, color: 'success', onClick: () => setCreateVisible(true) },
+          ]}
+        />
+
+        <SolicitudesStats estadisticas={stats} />
+
+        <CNav variant="pills" className="mb-3">
+          <CNavItem>
+            <CNavLink active={activeTab === 'todos'} onClick={() => setActiveTab('todos')}>
+              Todas ({stats.total})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'pendientes'} onClick={() => setActiveTab('pendientes')}>
+              <CIcon icon={cilClock} className="me-1" size="sm" />
+              Pendientes ({stats.pendientes})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'revision'} onClick={() => setActiveTab('revision')}>
+              En Revisión ({stats.enRevision})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'aprobadas'} onClick={() => setActiveTab('aprobadas')}>
+              <CIcon icon={cilCheckCircle} className="me-1" size="sm" />
+              Aprobadas ({stats.aprobadas})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'rechazadas'} onClick={() => setActiveTab('rechazadas')}>
+              <CIcon icon={cilXCircle} className="me-1" size="sm" />
+              Rechazadas ({stats.rechazadas})
+            </CNavLink>
+          </CNavItem>
+        </CNav>
+
+        <SolicitudesFilters
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          filterTipo={filterTipo}
+          onFilterTipoChange={setFilterTipo}
+          filterEstado={filterEstado}
+          onFilterEstadoChange={setFilterEstado}
+          onClearFilters={clearFilters}
+          totalResults={dataFiltered.length}
+          totalSolicitudes={solicitudes.length}
+          tipos={TIPOS_SOLICITUD}
+          estados={ESTADOS_SOLICITUD}
+        />
+
+        {dataFiltered.length === 0 ? (
+          <RrhhEmptyState
+            icon={cilListRich}
+            title="No se encontraron solicitudes"
+            message="Intenta con otros filtros o crea una nueva solicitud"
+            actionLabel="Nueva Solicitud"
+            onAction={() => setCreateVisible(true)}
+          />
+        ) : (
+          <SolicitudesTable
+            data={paginatedData}
+            onView={handleView}
+          />
+        )}
+
+        {totalPages > 1 && (
+          <div className="d-flex justify-content-between align-items-center mt-4 py-3 eco-surface rounded-3 px-3">
+            <small className="text-muted">Página {currentPage} de {totalPages}</small>
+            <CPagination>
+              <CPaginationItem disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>Anterior</CPaginationItem>
+              {[...Array(totalPages)].map((_, i) => (
+                <CPaginationItem key={i} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>{i + 1}</CPaginationItem>
+              ))}
+              <CPaginationItem disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => p + 1)}>Siguiente</CPaginationItem>
+            </CPagination>
+          </div>
+        )}
+      </CContainer>
+
+      <SolicitudesModalDetalle
+        visible={detailVisible}
+        onClose={() => setDetailVisible(false)}
+        solicitud={selected}
+      />
+
+      <SolicitudesModalCrear
+        visible={createVisible}
+        onClose={() => setCreateVisible(false)}
+        onSubmit={handleCreate}
+      />
+
+      <ToastContainer />
+    </>
+  )
+}
+
+export default ListSolicitudes

@@ -1,454 +1,235 @@
-   import React, { useState } from "react"
+import React, { useState } from 'react'
 import {
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
-    CContainer,
-    CForm,
-    CFormInput,
-    CFormSelect,
-    CRow,
-    CModal,
-    CModalBody,
-    CModalHeader,
-    CModalTitle,
-    CToast,
-    CToastBody,
-    CToastHeader,
-    CToaster,
-    CTabs,
-    CTabList,
-    CTabContent,
-    CTabPanel,
-    CTab,
-} from "@coreui/react"
+  CContainer, CButton, CProgress, CBadge,
+  CModal, CModalBody, CModalHeader, CModalTitle, CModalFooter,
+  CAlert
+} from '@coreui/react'
+import CIcon from '@coreui/icons-react'
+import {
+  cilUserPlus, cilArrowLeft, cilArrowRight, cilCheckCircle,
+  cilSave, cilWarning, cilUser, cilBriefcase, cilFile
+} from '@coreui/icons'
 
-import CIcon from "@coreui/icons-react"
-import { cilUser, cilSave, cilCheckCircle, cilArrowLeft, cilArrowRight } from "@coreui/icons"
+import useToast from '../../usuarios/_shared/useToast'
+import RrhhPageHeader from '../_shared/RrhhPageHeader'
 
-const NuevoEmpleado = () => {
-    const [activeTab, setActiveTab] = useState(0)
+// Componentes Reales
+import StepDatosPersonales from './components/WizardSteps/StepDatosPersonales'
+import StepLaboral from './components/WizardSteps/StepLaboral'
+import StepDocumentacion from './components/WizardSteps/StepDocumentacion'
+import StepConfirmacion from './components/WizardSteps/StepConfirmacion'
 
-    const [formData, setFormData] = useState({
-        nombre: "",
-        apellido: "",
-        cedula: "",
-        fechaNacimiento: "",
-        genero: "",
-        correo: "",
-        telefono: "",
-        direccion: "",
-        departamento: "",
-        cargo: "",
-        salario: "",
-        tipoContrato: "",
-    })
+import { solicitudService } from '../Solicitudes/services/solicitudService'
 
-    const [errors, setErrors] = useState({})
-    const [visibleModal, setVisibleModal] = useState(false)
-    const [toast, setToast] = useState(false)
+const STEPS = [
+  { label: 'Datos Básicos', icon: cilUser },
+  { label: 'Información Laboral', icon: cilBriefcase },
+  { label: 'Documentación (PDF)', icon: cilFile },
+  { label: 'Confirmación', icon: cilCheckCircle },
+]
 
-    // Funciones de navegación entre tabs
-    const nextTab = () => {
-        if (activeTab < 3) {
-            setActiveTab(activeTab + 1)
-        }
+const NuevoEmpleadoWizardContainer = () => {
+  const { showToast, ToastContainer } = useToast()
+  
+  const [activeTab, setActiveTab] = useState(0)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [visibleModal, setVisibleModal] = useState(false)
+
+  // 1. ESTADO DE ARQUITECTURA LIMPIA (Aislado por dominios)
+  const [estadoWizard, setEstadoWizard] = useState({
+    datosPersonales: {
+      nombre: '', apellido: '', cedula: '', 
+      correo: '', telefono: ''
+    },
+    datosLaborales: {
+      departamento: '', nivelJerarquico: '', cargo: '', tipoContrato: '', plazaId: ''
+    },
+    datosDocumentales: [] // Archivos PDF (Expediente)
+  })
+
+  // Simulador de manejador de cambios para hijos
+  const updateWizardState = (domain, field, value) => {
+    setEstadoWizard(prev => ({
+      ...prev,
+      [domain]: {
+        ...prev[domain],
+        [field]: value
+      }
+    }))
+  }
+
+  const updateDocumentos = (newDocs) => {
+    setEstadoWizard(prev => ({
+      ...prev,
+      datosDocumentales: newDocs
+    }))
+  }
+
+  const handleNext = () => {
+    if (!validateStep(activeTab)) return
+    if (activeTab < STEPS.length - 1) setActiveTab(prev => prev + 1)
+  }
+
+  const validateStep = (step) => {
+    const { datosPersonales, datosLaborales } = estadoWizard
+    if (step === 0) {
+      if (!datosPersonales.nombre?.trim() || !datosPersonales.apellido?.trim() || !datosPersonales.cedula?.trim()) {
+        showToast('Complete nombre, apellido y cédula para continuar', 'warning')
+        return false
+      }
     }
-
-    const prevTab = () => {
-        if (activeTab > 0) {
-            setActiveTab(activeTab - 1)
-        }
+    if (step === 1) {
+      if (!datosLaborales.departamento || !datosLaborales.cargo) {
+        showToast('Seleccione departamento y cargo para continuar', 'warning')
+        return false
+      }
     }
+    return true
+  }
 
-    // VALIDACIÓN GLOBAL
-    const validate = () => {
-        let newErrors = {}
+  const handlePrev = () => {
+    if (activeTab > 0) setActiveTab(prev => prev - 1)
+  }
 
-        if (!formData.nombre.trim()) newErrors.nombre = "Ingresa el nombre"
-        if (!formData.apellido.trim()) newErrors.apellido = "Ingresa el apellido"
-        if (!formData.cedula.trim()) newErrors.cedula = "Ingresa la cédula"
-        if (!formData.correo.includes("@")) newErrors.correo = "Correo inválido"
-        if (formData.telefono.length < 7) newErrors.telefono = "Teléfono inválido"
-        if (!formData.departamento) newErrors.departamento = "Selecciona departamento"
-        if (!formData.cargo) newErrors.cargo = "Selecciona un cargo"
-        if (!formData.tipoContrato) newErrors.tipoContrato = "Selecciona tipo de contrato"
+  // 2. ORQUESTACIÓN TRANSACCIONAL — Envía solicitud a Bandeja Administrativa
+  const confirmarRegistro = async () => {
+    setIsSubmitting(true)
 
-        setErrors(newErrors)
-        return Object.keys(newErrors).length === 0
+    try {
+      const { nombre, apellido, cedula, correo, telefono } = estadoWizard.datosPersonales || {}
+      const empleadoFullName = [nombre, apellido].filter(Boolean).join(' ')
+
+      const solicitudPayload = {
+        tipo: 'Solicitud de Contratación',
+        empleado: empleadoFullName,
+        usuario: empleadoFullName,
+        fecha: new Date().toISOString().split('T')[0],
+        fechaSolicitud: new Date().toISOString().split('T')[0],
+        estado: 'Pendiente',
+        prioridad: 'Alta',
+        departamento: estadoWizard.datosLaborales?.departamento || '',
+        descripcion: `Contratación de ${empleadoFullName} para el cargo de ${estadoWizard.datosLaborales?.cargo || 'N/A'}`,
+        motivo: `Solicitud de contratación para ${estadoWizard.datosLaborales?.cargo || 'N/A'} en ${estadoWizard.datosLaborales?.departamento || 'N/A'}`,
+        detalles: JSON.stringify({
+          datosPersonales: estadoWizard.datosPersonales,
+          datosLaborales: estadoWizard.datosLaborales,
+          datosDocumentales: estadoWizard.datosDocumentales,
+        }),
+        documentos: (estadoWizard.datosDocumentales || []).map((d) => d.nombreArchivo).filter(Boolean),
+      }
+
+      const res = await solicitudService.crearSolicitud(solicitudPayload)
+      if (!res.success) throw new Error(res.error)
+
+      showToast('Solicitud de contratación enviada a Bandeja Administrativa para aprobación', 'success')
+      setVisibleModal(false)
+
+      // Reset
+      setActiveTab(0)
+      setEstadoWizard({
+        datosPersonales: { nombre: '', apellido: '', cedula: '', correo: '', telefono: '' },
+        datosLaborales: { departamento: '', nivelJerarquico: '', cargo: '', tipoContrato: '', plazaId: '' },
+        datosDocumentales: [],
+      })
+    } catch (error) {
+      showToast(error.message || 'Error al enviar la solicitud de contratación.', 'danger')
+    } finally {
+      setIsSubmitting(false)
     }
+  }
 
-    // Validación por tab
-    const validateCurrentTab = () => {
-        let newErrors = {}
-        
-        switch(activeTab) {
-            case 0: // Datos Personales
-                if (!formData.nombre.trim()) newErrors.nombre = "Ingresa el nombre"
-                if (!formData.apellido.trim()) newErrors.apellido = "Ingresa el apellido"
-                if (!formData.cedula.trim()) newErrors.cedula = "Ingresa la cédula"
-                break
-            case 1: // Contacto
-                if (!formData.correo.includes("@")) newErrors.correo = "Correo inválido"
-                if (formData.telefono.length < 7) newErrors.telefono = "Teléfono inválido"
-                break
-            case 2: // Información Laboral
-                if (!formData.departamento) newErrors.departamento = "Selecciona departamento"
-                if (!formData.cargo) newErrors.cargo = "Selecciona un cargo"
-                if (!formData.tipoContrato) newErrors.tipoContrato = "Selecciona tipo de contrato"
-                break
-            default:
-                break
-        }
-        
-        setErrors(newErrors)
-        return Object.keys(newErrors).length === 0
-    }
+  const progress = Math.round(((activeTab + 1) / STEPS.length) * 100)
 
-    const handleNext = () => {
-        if (validateCurrentTab()) {
-            nextTab()
-        }
-    }
+  return (
+    <>
+      <CContainer fluid className="px-0 px-md-4">
+        <RrhhPageHeader
+          icon={cilUserPlus}
+          title="Nuevo Empleado"
+          subtitle="Proceso de contratación y apertura de expediente"
+        />
 
-    const submitForm = (e) => {
-        e.preventDefault()
-        if (!validate()) return
-        setVisibleModal(true)
-    }
+        <div className="eco-card p-4">
+          {/* Header de Pasos */}
+          <div className="d-flex justify-content-between align-items-center mb-4">
+            <div className="d-flex gap-2">
+              {STEPS.map((step, i) => (
+                <div key={i} className="d-flex align-items-center gap-1">
+                  <div
+                    className={`rounded-circle d-flex align-items-center justify-content-center ${
+                      i < activeTab ? 'bg-success text-white' :
+                      i === activeTab ? 'bg-eco-soft text-eco' : 'bg-secondary bg-opacity-10 text-muted'
+                    }`}
+                    style={{ width: '32px', height: '32px' }}
+                  >
+                    {i < activeTab ? <CIcon icon={cilCheckCircle} size="sm" /> : <CIcon icon={step.icon} size="sm" />}
+                  </div>
+                  <span className={`small fw-semibold d-none d-md-inline ${
+                    i === activeTab ? 'text-eco' : 'text-muted'
+                  }`}>
+                    {step.label}
+                  </span>
+                  {i < STEPS.length - 1 && (
+                    <div className={`d-none d-md-block mx-1`} style={{ width: '40px', height: '2px', background: i < activeTab ? 'var(--cui-success)' : 'var(--cui-border-color)' }} />
+                  )}
+                </div>
+              ))}
+            </div>
+            <CBadge color="success" className="px-2 py-1">{progress}%</CBadge>
+          </div>
 
-    const confirmarRegistro = (e) => {
-        if (e) {
-            e.preventDefault()
-        }
-        console.log("Confirmando registro...")
-        setVisibleModal(true)
-        console.log("Empleado registrado:", formData)
-        setToast(true)
+          <CProgress className="mb-4" color="success" value={progress} style={{ height: '4px' }} />
 
-        // Reseteamos el formulario después de 2 segundos, cuando el toast se haya mostrado
-        setTimeout(() => {
-            setFormData({
-                nombre: "",
-                apellido: "",
-                cedula: "",
-                fechaNacimiento: "",
-                genero: "",
-                correo: "",
-                telefono: "",
-                direccion: "",
-                departamento: "",
-                cargo: "",
-                salario: "",
-                tipoContrato: "",
-            })
-            setActiveTab(0) // Regresar al primer tab
-        }, 2000)
-    }
+          {/* Área de Renders (Submódulos de pasos reales) */}
+          <div className="p-4 bg-body border rounded-3 mb-4 shadow-sm">
+            {activeTab === 0 && <StepDatosPersonales data={estadoWizard.datosPersonales} onChange={updateWizardState} />}
+            {activeTab === 1 && <StepLaboral data={estadoWizard.datosLaborales} onChange={updateWizardState} />}
+            {activeTab === 2 && <StepDocumentacion data={estadoWizard.datosDocumentales} onChange={updateDocumentos} />}
+            {activeTab === 3 && <StepConfirmacion estadoWizard={estadoWizard} />}
+          </div>
 
-    return (
-        <CContainer className="mt-4 mb-5">
-            <CRow className="justify-content-center">
-                <CCol md={11} lg={9}>
-                    <CCard className="shadow-sm border-0">
-                        <CCardHeader className="bg-dark text-white">
-                            <h4 className="m-0">
-                                <CIcon icon={cilUser} className="me-2" />
-                                Registro Completo de Empleado
-                            </h4>
-                        </CCardHeader>
+          {/* Controles del Wizard */}
+          <div className="d-flex justify-content-between mt-4 pt-3 border-top">
+            <CButton color="outline-secondary" onClick={handlePrev} disabled={activeTab === 0}>
+              <CIcon icon={cilArrowLeft} className="me-1" /> Anterior
+            </CButton>
 
-                        <CCardBody>
-                            <CTabs activeItemKey={activeTab} onActiveItemKeyChange={setActiveTab}>
-                                {/* LISTA DE TABS */}
-                                <CTabList variant="underline-border">
-                                    <CTab itemKey={0}>Datos Personales</CTab>
-                                    <CTab itemKey={1}>Contacto</CTab>
-                                    <CTab itemKey={2}>Información Laboral</CTab>
-                                    <CTab itemKey={3}>Confirmación</CTab>
-                                </CTabList>
+            {activeTab < STEPS.length - 1 ? (
+              <CButton color="success" onClick={handleNext}>
+                Siguiente <CIcon icon={cilArrowRight} className="ms-1" />
+              </CButton>
+            ) : (
+              <CButton color="success" onClick={() => setVisibleModal(true)} disabled={isSubmitting}>
+                <CIcon icon={cilSave} className="me-1" /> Finalizar Contratación
+              </CButton>
+            )}
+          </div>
+        </div>
+      </CContainer>
 
-                                {/* CONTENIDO */}
-                                <CTabContent>
-                                    {/* TAB 1 - DATOS PERSONALES */}
-                                    <CTabPanel itemKey={0}>
-                                        <h5 className="mb-3">Datos Personales</h5>
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Nombres"
-                                                    value={formData.nombre}
-                                                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                                    invalid={!!errors.nombre}
-                                                    feedback={errors.nombre}
-                                                />
-                                            </CCol>
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Apellidos"
-                                                    value={formData.apellido}
-                                                    onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-                                                    invalid={!!errors.apellido}
-                                                    feedback={errors.apellido}
-                                                />
-                                            </CCol>
-                                        </CRow>
+      {/* Modal de Confirmación Atómica */}
+      <CModal visible={visibleModal} onClose={() => setVisibleModal(false)} className="eco-modal">
+        <CModalHeader closeButton>
+          <CModalTitle className="fw-bold text-eco">Confirmar Contratación Atómica</CModalTitle>
+        </CModalHeader>
+        <CModalBody>
+            <CAlert color="info">
+            <CIcon icon={cilWarning} className="me-2" />
+            Esta acción enviará una <strong>Solicitud de Contratación</strong> a la Bandeja Administrativa para aprobación del Director.
+            El empleado será creado una vez aprobada la solicitud.
+          </CAlert>
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" onClick={() => setVisibleModal(false)}>Cancelar</CButton>
+          <CButton color="success" onClick={confirmarRegistro} disabled={isSubmitting}>
+            {isSubmitting ? 'Procesando Transacción...' : 'Confirmar Todo'}
+          </CButton>
+        </CModalFooter>
+      </CModal>
 
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Cédula"
-                                                    type="number"
-                                                    value={formData.cedula}
-                                                    onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
-                                                    invalid={!!errors.cedula}
-                                                    feedback={errors.cedula}
-                                                />
-                                            </CCol>
-
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    type="date"
-                                                    label="Fecha de Nacimiento"
-                                                    value={formData.fechaNacimiento}
-                                                    onChange={(e) => setFormData({ ...formData, fechaNacimiento: e.target.value })}
-                                                />
-                                            </CCol>
-                                        </CRow>
-
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormSelect
-                                                    label="Género"
-                                                    value={formData.genero}
-                                                    onChange={(e) => setFormData({ ...formData, genero: e.target.value })}
-                                                >
-                                                    <option value="">Seleccione...</option>
-                                                    <option value="M">Masculino</option>
-                                                    <option value="F">Femenino</option>
-                                                    <option value="Otro">Otro</option>
-                                                </CFormSelect>
-                                            </CCol>
-                                        </CRow>
-
-                                        {/* Botones de navegación - Tab 1 */}
-                                        <div className="d-flex justify-content-end mt-4">
-                                            <CButton type="button" color="primary" onClick={handleNext}>
-                                                Siguiente
-                                                <CIcon icon={cilArrowRight} className="ms-2" />
-                                            </CButton>
-                                        </div>
-                                    </CTabPanel>
-
-                                    {/* TAB 2 - CONTACTO */}
-                                    <CTabPanel itemKey={1}>
-                                        <h5 className="mb-3">Datos de Contacto</h5>
-
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Correo Electrónico"
-                                                    type="email"
-                                                    value={formData.correo}
-                                                    onChange={(e) => setFormData({ ...formData, correo: e.target.value })}
-                                                    invalid={!!errors.correo}
-                                                    feedback={errors.correo}
-                                                />
-                                            </CCol>
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Teléfono"
-                                                    value={formData.telefono}
-                                                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                                                    invalid={!!errors.telefono}
-                                                    feedback={errors.telefono}
-                                                />
-                                            </CCol>
-                                        </CRow>
-
-                                        <CFormInput
-                                            label="Dirección"
-                                            value={formData.direccion}
-                                            onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
-                                        />
-
-                                        {/* Botones de navegación - Tab 2 */}
-                                        <div className="d-flex justify-content-between mt-4">
-                                            <CButton type="button" color="secondary" onClick={prevTab}>
-                                                <CIcon icon={cilArrowLeft} className="me-2" />
-                                                Atrás
-                                            </CButton>
-                                            <CButton type="button" color="primary" onClick={handleNext}>
-                                                Siguiente
-                                                <CIcon icon={cilArrowRight} className="ms-2" />
-                                            </CButton>
-                                        </div>
-                                    </CTabPanel>
-
-                                    {/* TAB 3 - INFORMACIÓN LABORAL */}
-                                    <CTabPanel itemKey={2}>
-                                        <h5 className="mb-3">Información Laboral</h5>
-
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormSelect
-                                                    label="Departamento"
-                                                    value={formData.departamento}
-                                                    onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                                                    invalid={!!errors.departamento}
-                                                    feedback={errors.departamento}
-                                                >
-                                                    <option value="">Seleccione...</option>
-                                                    <option value="RRHH">Recursos Humanos</option>
-                                                    <option value="Sistemas">Sistemas</option>
-                                                    <option value="Contabilidad">Contabilidad</option>
-                                                    <option value="Administración">Administración</option>
-                                                </CFormSelect>
-                                            </CCol>
-
-                                            <CCol md={6}>
-                                                <CFormSelect
-                                                    label="Cargo"
-                                                    value={formData.cargo}
-                                                    onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
-                                                    invalid={!!errors.cargo}
-                                                    feedback={errors.cargo}
-                                                >
-                                                    <option value="">Seleccione...</option>
-                                                    <option value="Auxiliar">Auxiliar</option>
-                                                    <option value="Analista">Analista</option>
-                                                    <option value="Supervisor">Supervisor</option>
-                                                    <option value="Gerente">Gerente</option>
-                                                </CFormSelect>
-                                            </CCol>
-                                        </CRow>
-
-                                        <CRow className="mb-3">
-                                            <CCol md={6}>
-                                                <CFormInput
-                                                    label="Salario"
-                                                    type="number"
-                                                    value={formData.salario}
-                                                    onChange={(e) => setFormData({ ...formData, salario: e.target.value })}
-                                                />
-                                            </CCol>
-
-                                            <CCol md={6}>
-                                                <CFormSelect
-                                                    label="Tipo de Contrato"
-                                                    value={formData.tipoContrato}
-                                                    onChange={(e) => setFormData({ ...formData, tipoContrato: e.target.value })}
-                                                    invalid={!!errors.tipoContrato}
-                                                    feedback={errors.tipoContrato}
-                                                >
-                                                    <option value="">Seleccione...</option>
-                                                    <option value="Fijo">Fijo</option>
-                                                    <option value="Indefinido">Indefinido</option>
-                                                    <option value="Temporal">Temporal</option>
-                                                    <option value="Honorarios">Honorarios</option>
-                                                </CFormSelect>
-                                            </CCol>
-                                        </CRow>
-
-                                        {/* Botones de navegación - Tab 3 */}
-                                        <div className="d-flex justify-content-between mt-4">
-                                            <CButton type="button" color="secondary" onClick={prevTab}>
-                                                <CIcon icon={cilArrowLeft} className="me-2" />
-                                                Atrás
-                                            </CButton>
-                                            <CButton type="button" color="primary" onClick={nextTab}>
-                                                Siguiente
-                                                <CIcon icon={cilArrowRight} className="ms-2" />
-                                            </CButton>
-                                        </div>
-                                    </CTabPanel>
-
-                                    {/* TAB 4 - CONFIRMACIÓN */}
-                                    <CTabPanel itemKey={3}>
-                                        <h5 className="mb-3">Confirmación Final</h5>
-                                        <p className="text-muted">Revisa que toda la información esté correcta antes de continuar.</p>
-
-                                        {/* Resumen de datos */}
-                                        <CCard className="mb-4">
-                                            <CCardHeader>Resumen del Empleado</CCardHeader>
-                                            <CCardBody>
-                                                <CRow>
-                                                    <CCol md={6}>
-                                                        <p><strong>Nombre:</strong> {formData.nombre} {formData.apellido}</p>
-                                                        <p><strong>Cédula:</strong> {formData.cedula}</p>
-                                                        <p><strong>Correo:</strong> {formData.correo}</p>
-                                                        <p><strong>Teléfono:</strong> {formData.telefono}</p>
-                                                    </CCol>
-                                                    <CCol md={6}>
-                                                        <p><strong>Departamento:</strong> {formData.departamento}</p>
-                                                        <p><strong>Cargo:</strong> {formData.cargo}</p>
-                                                        <p><strong>Tipo de Contrato:</strong> {formData.tipoContrato}</p>
-                                                        <p><strong>Salario:</strong> ${formData.salario}</p>
-                                                    </CCol>
-                                                </CRow>
-                                            </CCardBody>
-                                        </CCard>
-
-                                        {/* Botones de navegación - Tab 4 */}
-                                        <div className="d-flex justify-content-between mt-4">
-                                            <CButton type="button" color="secondary" onClick={prevTab}>
-                                                <CIcon icon={cilArrowLeft} className="me-2" />
-                                                Atrás
-                                            </CButton>
-                                            <CButton type="button" color="primary" onClick={submitForm}>
-                                                <CIcon icon={cilSave} className="me-2" />
-                                                Registrar Empleado
-                                            </CButton>
-                                        </div>
-                                    </CTabPanel>
-                                </CTabContent>
-                            </CTabs>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
-
-            {/* MODAL DE CONFIRMACIÓN */}
-            <CModal alignment="center" visible={visibleModal} onClose={() => setVisibleModal(false)}>
-                <CModalHeader>
-                    <CModalTitle>Confirmar Registro</CModalTitle>
-                </CModalHeader>
-                <CModalBody>
-                    ¿Deseas registrar este empleado?
-                    <div className="text-end mt-3">
-                        <CButton 
-                            type="button" 
-                            color="secondary" 
-                            className="me-2" 
-                            onClick={() => setVisibleModal(false)}
-                        >
-                            Cancelar
-                        </CButton>
-                        <CButton 
-                            type="button" 
-                            color="primary" 
-                            onClick={confirmarRegistro}
-                        >
-                            Confirmar
-                        </CButton>
-                    </div>
-                </CModalBody>
-            </CModal>
-
-            {/* TOAST DE CONFIRMACIÓN */}
-            <CToaster push={toast}>
-                <CToast visible color="success">
-                    <CToastHeader closeButton>
-                        <CIcon icon={cilCheckCircle} className="me-2" />
-                        Registro exitoso
-                    </CToastHeader>
-                    <CToastBody>El empleado fue registrado correctamente.</CToastBody>
-                </CToast>
-            </CToaster>
-        </CContainer>
-    )
+      <ToastContainer />
+    </>
+  )
 }
 
-export default NuevoEmpleado
+export default NuevoEmpleadoWizardContainer

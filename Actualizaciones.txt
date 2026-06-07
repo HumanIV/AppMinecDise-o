@@ -1,3 +1,0 @@
-list empleado listo,list solicitudes listo, perfil empleado listo, solicitudes listo
-
-agregar una coherencia en los maps y corregir al 100 los formularios 

@@ -1,382 +1,238 @@
-    /** LISTA DE EMPLEADOS — PANEL RRHH (VERSIÓN ARREGLADA Y OPTIMIZADA) **/
+import React, { useState, useEffect } from 'react'
+import { CContainer, CNav, CNavItem, CNavLink, CPagination, CPaginationItem, CButton } from '@coreui/react'
+import CIcon from '@coreui/icons-react'
+import { cilPlus, cilReload, cilCloudDownload, cilList, cilGrid } from '@coreui/icons'
+import { useNavigate } from 'react-router-dom'
 
-    import React, { useState } from 'react'
-    import {
-    CButton,
-    CButtonGroup,
-    CCard,
-    CCardBody,
-    CCardFooter,
-    CContainer,
-    CCol,
-    CFormInput,
-    CForm,
-    CRow,
-    CWidgetStatsA,
-    CDropdown,
-    CDropdownToggle,
-    CDropdownMenu,
-    CDropdownItem,
-    CTable,
-    CTableHead,
-    CTableRow,
-    CTableHeaderCell,
-    CTableBody,
-    CTableDataCell,
-    CAvatar,
-    CPagination,
-    CPaginationItem,
-    CToast,
-    CToaster,
-    CToastHeader,
-    CToastBody,
-    CModal,
-    CModalBody,
-    CModalHeader,
-    CModalFooter,
-    CModalTitle,
-    } from '@coreui/react'
+import useToast from '../../usuarios/_shared/useToast'
+import useConfirmModal from '../../usuarios/_shared/useConfirmModal'
+import useEmpleados from './hooks/useEmpleados'
 
-    import { useNavigate } from 'react-router-dom'
-    import CIcon from '@coreui/icons-react'
-    import { cilPencil, cilTrash, cilZoom } from '@coreui/icons'
-    import { Link } from 'react-router-dom'
+import RrhhPageHeader from '../_shared/RrhhPageHeader'
+import EmpleadosStats from './components/EmpleadosStats'
+import EmpleadosFilters from './components/EmpleadosFilters'
+import EmpleadosTable from './components/EmpleadosTable'
+import EmpleadosGrid from './components/EmpleadosGrid'
+import EmpleadosEmptyState from './components/EmpleadosEmptyState'
+import EmpleadosModalDetalle from './components/EmpleadosModalDetalle'
+import EmpleadosModalEditar from './components/EmpleadosModalEditar'
 
+import { DEPARTAMENTOS, ESTADOS_EMPLEADO, TIPOS_CONTRATO } from './constants/empleadosConstants'
 
-    const ListEmpleados = () => {
-    const navigate = useNavigate()
+const ListEmpleados = () => {
+  const navigate = useNavigate()
+  const { showToast, ToastContainer } = useToast()
+  const { confirm, ConfirmModal } = useConfirmModal()
+  const { empleados, loading, error, cargarEmpleados, actualizarEmpleado, eliminarEmpleado, exportarCSV } = useEmpleados()
 
-    // TOASTS
-    const [toasts, setToasts] = useState([])
-    const showToast = (type, message) => {
-        setToasts((prev) => [...prev, { id: Date.now(), type, message }])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterDept, setFilterDept] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+  const [sortBy, setSortBy] = useState('nombre')
+  const [activeTab, setActiveTab] = useState('todos')
+  const [viewMode, setViewMode] = useState('table')
+
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 8
+
+  const [detailVisible, setDetailVisible] = useState(false)
+  const [editVisible, setEditVisible] = useState(false)
+  const [selected, setSelected] = useState(null)
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, filterDept, filterStatus, activeTab])
+
+  const dataFiltered = empleados
+    .filter((emp) => {
+      const match =
+        emp.nombre?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.cargo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.email?.toLowerCase().includes(searchTerm.toLowerCase())
+      const deptMatch = !filterDept || emp.departamento === filterDept
+      const statusMatch = !filterStatus || emp.estado === filterStatus
+      const tabMatch =
+        activeTab === 'todos' ||
+        (activeTab === 'activos' && emp.estado === 'Activo') ||
+        (activeTab === 'vacaciones' && emp.estado === 'Vacaciones') ||
+        (activeTab === 'suspendidos' && emp.estado === 'Suspendido')
+      return match && deptMatch && statusMatch && tabMatch
+    })
+    .sort((a, b) => {
+      if (sortBy === 'nombre') return a.nombre?.localeCompare(b.nombre || '')
+      if (sortBy === 'ingreso') return new Date(a.ingreso) - new Date(b.ingreso)
+      return 0
+    })
+
+  const totalPages = Math.ceil(dataFiltered.length / itemsPerPage) || 1
+  const paginatedData = dataFiltered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+
+  const estadisticas = {
+    total: empleados.length,
+    activos: empleados.filter((e) => e.estado === 'Activo').length,
+    vacaciones: empleados.filter((e) => e.estado === 'Vacaciones').length,
+    suspendidos: empleados.filter((e) => e.estado === 'Suspendido').length,
+    promedioRendimiento: empleados.length > 0
+      ? empleados.reduce((acc, e) => acc + (e.rendimiento || 0), 0) / empleados.length
+      : 0,
+  }
+
+  const handleView = (item) => {
+    navigate(`/perfilEmpleado/${item.id}`)
+  }
+
+  const handleEdit = (item) => { setSelected({ ...item }); setEditVisible(true) }
+
+  const handleDelete = async (item) => {
+    const ok = await confirm('¿Eliminar empleado?', `¿Está seguro de eliminar a ${item.nombre}?`, {
+      confirmLabel: 'Eliminar',
+      variant: 'danger',
+    })
+    if (ok) {
+      const result = await eliminarEmpleado(item.id)
+      showToast(result.success ? result.message : result.error, result.success ? 'success' : 'danger')
     }
+  }
 
-    // MODALES
-    const [editVisible, setEditVisible] = useState(false)
-    const [deleteVisible, setDeleteVisible] = useState(false)
+  const handleSaveEdit = async () => {
+    const result = await actualizarEmpleado(selected.id, selected)
+    showToast(result.success ? result.message : result.error, result.success ? 'success' : 'danger')
+    if (result.success) setEditVisible(false)
+  }
 
-    // EMPLEADO SELECCIONADO
-    const [selected, setSelected] = useState(null)
+  const handleExport = () => {
+    exportarCSV()
+    showToast('Datos exportados exitosamente', 'success')
+  }
 
-    // EMPLEADOS
-    const [empleados, setEmpleados] = useState([
-        {
-        id: 1,
-        nombre: 'Carlos Méndez',
-        cargo: 'Analista Administrativo',
-        departamento: 'RRHH',
-        estado: 'Activo',
-        ingreso: '2022-01-02',
-        foto: 'https://i.pravatar.cc/150?img=1',
-        },
-        {
-        id: 2,
-        nombre: 'Lorena Ruiz',
-        cargo: 'Asistente de Dirección',
-        departamento: 'Administración',
-        estado: 'Vacaciones',
-        ingreso: '2021-07-10',
-        foto: 'https://i.pravatar.cc/150?img=3',
-        },
-        {
-        id: 3,
-        nombre: 'José García',
-        cargo: 'Supervisor Logístico',
-        departamento: 'Operaciones',
-        estado: 'Suspendido',
-        ingreso: '2020-09-15',
-        foto: 'https://i.pravatar.cc/150?img=5',
-        },
-    ])
+  const handleRefresh = () => {
+    cargarEmpleados()
+    showToast('Datos actualizados', 'info')
+  }
 
-    // FILTROS
-    const [searchTerm, setSearchTerm] = useState('')
-    const [filterDept, setFilterDept] = useState('')
-    const [filterStatus, setFilterStatus] = useState('')
-    const [order, setOrder] = useState('asc')
+  const clearFilters = () => {
+    setSearchTerm('')
+    setFilterDept('')
+    setFilterStatus('')
+    setActiveTab('todos')
+  }
 
-    // FILTRADO AVANZADO
-    const dataFiltered = empleados
-        .filter((emp) => emp.nombre.toLowerCase().includes(searchTerm.toLowerCase()))
-        .filter((emp) => (filterDept ? emp.departamento === filterDept : true))
-        .filter((emp) => (filterStatus ? emp.estado === filterStatus : true))
-        .sort((a, b) =>
-        order === 'asc'
-            ? a.nombre.localeCompare(b.nombre)
-            : b.nombre.localeCompare(a.nombre),
-        )
+  return (
+    <>
+      <CContainer fluid className="px-0 px-md-4">
+        <RrhhPageHeader
+          icon={cilList}
+          title="Gestión de Empleados"
+          subtitle="Administra y visualiza toda la información del personal"
+          badge={estadisticas.total}
+          actions={[
+            { label: 'Actualizar', icon: cilReload, color: 'outline-secondary', onClick: handleRefresh, disabled: loading },
+            { label: 'Exportar', icon: cilCloudDownload, color: 'outline-success', onClick: handleExport },
+            { label: 'Nuevo Empleado', icon: cilPlus, color: 'success', onClick: () => navigate('/nuevoEmpleado') },
+          ]}
+        />
 
-    // ------------------ ACCIONES ------------------
+        <EmpleadosStats estadisticas={estadisticas} />
 
+        <CNav variant="pills" className="mb-3">
+          <CNavItem>
+            <CNavLink active={activeTab === 'todos'} onClick={() => setActiveTab('todos')}>
+              Todos ({estadisticas.total})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'activos'} onClick={() => setActiveTab('activos')}>
+              Activos ({estadisticas.activos})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'vacaciones'} onClick={() => setActiveTab('vacaciones')}>
+              Vacaciones ({estadisticas.vacaciones})
+            </CNavLink>
+          </CNavItem>
+          <CNavItem>
+            <CNavLink active={activeTab === 'suspendidos'} onClick={() => setActiveTab('suspendidos')}>
+              Suspendidos ({estadisticas.suspendidos})
+            </CNavLink>
+          </CNavItem>
+        </CNav>
 
-    const handleEdit = (item) => {
-        setSelected(item)
-        setEditVisible(true)
-    }
+        <EmpleadosFilters
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          filterDept={filterDept}
+          onFilterDeptChange={setFilterDept}
+          filterStatus={filterStatus}
+          onFilterStatusChange={setFilterStatus}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+          onClearFilters={clearFilters}
+          totalResults={dataFiltered.length}
+          totalEmpleados={empleados.length}
+          departamentos={DEPARTAMENTOS}
+          estados={ESTADOS_EMPLEADO}
+        />
 
-    const handleDelete = (item) => {
-        setSelected(item)
-        setDeleteVisible(true)
-    }
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <small className="text-muted">
+            {paginatedData.length > 0
+              ? `Mostrando ${(currentPage - 1) * itemsPerPage + 1}-${Math.min(currentPage * itemsPerPage, dataFiltered.length)} de ${dataFiltered.length}`
+              : 'Sin resultados'}
+          </small>
+          <CButton
+            size="sm"
+            color="outline-secondary"
+            onClick={() => setViewMode(viewMode === 'table' ? 'grid' : 'table')}
+          >
+            <CIcon icon={viewMode === 'table' ? cilGrid : cilList} className="me-1" />
+            {viewMode === 'table' ? 'Tarjetas' : 'Tabla'}
+          </CButton>
+        </div>
 
-    const confirmDelete = () => {
-        setEmpleados((prev) => prev.filter((emp) => emp.id !== selected.id))
-        showToast('danger', 'Empleado eliminado correctamente')
-        setDeleteVisible(false)
-    }
+        {dataFiltered.length === 0 ? (
+          <EmpleadosEmptyState onCrear={() => navigate('/nuevoEmpleado')} />
+        ) : viewMode === 'table' ? (
+          <EmpleadosTable data={paginatedData} onView={handleView} onEdit={handleEdit} onDelete={handleDelete} />
+        ) : (
+          <EmpleadosGrid data={paginatedData} onView={handleView} onEdit={handleEdit} onDelete={handleDelete} />
+        )}
 
-    const confirmEdit = () => {
-        setEmpleados((prev) =>
-        prev.map((emp) => (emp.id === selected.id ? selected : emp)),
-        )
-        showToast('success', 'Empleado actualizado correctamente')
-        setEditVisible(false)
-    }
+        {totalPages > 1 && (
+          <div className="d-flex justify-content-between align-items-center mt-4 py-3 eco-surface rounded-3 px-3">
+            <small className="text-muted">Página {currentPage} de {totalPages}</small>
+            <CPagination>
+              <CPaginationItem disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>Anterior</CPaginationItem>
+              {[...Array(totalPages)].map((_, i) => (
+                <CPaginationItem key={i} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>{i + 1}</CPaginationItem>
+              ))}
+              <CPaginationItem disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => p + 1)}>Siguiente</CPaginationItem>
+            </CPagination>
+          </div>
+        )}
+      </CContainer>
 
-    // ------------------ RENDER ------------------
+      <EmpleadosModalDetalle
+        visible={detailVisible}
+        onClose={() => setDetailVisible(false)}
+        empleado={selected}
+        onEdit={handleEdit}
+      />
 
-    return (
-        <>
-        <h1 className="mb-4 fw-bold" style={{ fontSize: '2rem' }}>
-            Lista de Empleados
-        </h1>
+      <EmpleadosModalEditar
+        visible={editVisible}
+        onClose={() => setEditVisible(false)}
+        empleado={selected}
+        onChange={(field, value) => setSelected((prev) => ({ ...prev, [field]: value }))}
+        onSave={handleSaveEdit}
+        departamentos={DEPARTAMENTOS}
+        estados={ESTADOS_EMPLEADO}
+        tiposContrato={TIPOS_CONTRATO}
+      />
 
-        <CContainer>
-            {/* ------------------ WIDGETS ------------------ */}
-            <CRow className="mb-4">
-            <CCol xs={12} md={4}>
-                <CWidgetStatsA className="mb-3 shadow-sm" color="primary" title="Activos" value="124" />
-            </CCol>
+      <ToastContainer />
+      <ConfirmModal />
+    </>
+  )
+}
 
-            <CCol xs={12} md={4}>
-                <CWidgetStatsA className="mb-3 shadow-sm" color="warning" title="Con vacaciones" value="16" />
-            </CCol>
-
-            <CCol xs={12} md={4}>
-                <CWidgetStatsA className="mb-3 shadow-sm" color="danger" title="Suspendidos" value="4" />
-            </CCol>
-            </CRow>
-
-            {/* ------------------ FILTROS ------------------ */}
-            <CCard className="shadow border-0 mb-3">
-            <CCardBody>
-                <h4 className="fw-bold mb-3">Filtros de Búsqueda</h4>
-
-                <CRow className="g-3">
-                <CCol xs={12} md={4}>
-                    <CFormInput
-                    placeholder="Buscar por nombre..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </CCol>
-
-                <CCol xs={12} md={4}>
-                    <CDropdown className="w-100">
-                    <CDropdownToggle color="secondary" className="w-100">
-                        Departamento: {filterDept || 'Todos'}
-                    </CDropdownToggle>
-                    <CDropdownMenu className="w-100">
-                        <CDropdownItem onClick={() => setFilterDept('')}>Todos</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterDept('RRHH')}>RRHH</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterDept('Operaciones')}>Operaciones</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterDept('Administración')}>Administración</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterDept('Logística')}>Logística</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterDept('Finanzas')}>Finanzas</CDropdownItem>
-                    </CDropdownMenu>
-                    </CDropdown>
-                </CCol>
-
-                <CCol xs={12} md={4}>
-                    <CDropdown className="w-100">
-                    <CDropdownToggle color="secondary" className="w-100">
-                        Estado: {filterStatus || 'Todos'}
-                    </CDropdownToggle>
-                    <CDropdownMenu className="w-100">
-                        <CDropdownItem onClick={() => setFilterStatus('')}>Todos</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterStatus('Activo')}>Activo</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterStatus('Vacaciones')}>Vacaciones</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterStatus('Reposo médico')}>Reposo médico</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterStatus('Suspendido')}>Suspendido</CDropdownItem>
-                        <CDropdownItem onClick={() => setFilterStatus('Jubilado')}>Jubilado</CDropdownItem>
-                    </CDropdownMenu>
-                    </CDropdown>
-                </CCol>
-                </CRow>
-            </CCardBody>
-            </CCard>
-
-            {/* ------------------ TABLA ------------------ */}
-            <CCard className="shadow border-0">
-            <CCardBody>
-                <CTable hover responsive align="middle">
-                <CTableHead color="light">
-                    <CTableRow>
-                    <CTableHeaderCell>Empleado</CTableHeaderCell>
-                    <CTableHeaderCell>Cargo</CTableHeaderCell>
-                    <CTableHeaderCell>Departamento</CTableHeaderCell>
-                    <CTableHeaderCell>Estado</CTableHeaderCell>
-                    <CTableHeaderCell>Ingreso</CTableHeaderCell>
-                    <CTableHeaderCell>Acciones</CTableHeaderCell>
-                    </CTableRow>
-                </CTableHead>
-
-                <CTableBody>
-                    {dataFiltered.map((item) => (
-                    <CTableRow key={item.id}>
-                        <CTableDataCell>
-                        <div className="d-flex align-items-center">
-                            <CAvatar size="md" src={item.foto} className="me-3" />
-                            <div>
-                            <div className="fw-bold">{item.nombre}</div>
-                            <div className="text-medium-emphasis small">ID: {item.id}</div>
-                            </div>
-                        </div>
-                        </CTableDataCell>
-
-                        <CTableDataCell>{item.cargo}</CTableDataCell>
-                        <CTableDataCell>{item.departamento}</CTableDataCell>
-
-                        <CTableDataCell>
-                        <span
-                            className={`badge ${
-                            item.estado === 'Activo'
-                                ? 'bg-success'
-                                : item.estado === 'Vacaciones'
-                                ? 'bg-warning text-dark'
-                                : 'bg-danger'
-                            }`}
-                        >
-                            {item.estado}
-                        </span>
-                        </CTableDataCell>
-
-                        <CTableDataCell>{item.ingreso}</CTableDataCell>
-
-                        <CTableDataCell>
-                        <CButtonGroup>
-
-                        {/* 🔵 LINK DIRECTO AL PERFIL DEL EMPLEADO */}
-                        <Link
-                            to="/perfilEmpleado"
-                            className="btn btn-info btn-sm text-white"
-                        >
-                            Ver <CIcon icon={cilZoom} className="ms-1" />
-                        </Link>
-
-                        <CButton
-                            color="primary"
-                            size="sm"
-                            onClick={() => handleEdit(item)}
-                        >
-                            Editar <CIcon icon={cilPencil} className="ms-1" />
-                        </CButton>
-
-                        <CButton
-                            color="danger"
-                            size="sm"
-                            onClick={() => handleDelete(item)}
-                        >
-                            Eliminar <CIcon icon={cilTrash} className="ms-1" />
-                        </CButton>
-
-                        </CButtonGroup>
-
-                        </CTableDataCell>
-                    </CTableRow>
-                    ))}
-                </CTableBody>
-                </CTable>
-            </CCardBody>
-
-            <CCardFooter>
-                <div className="d-flex justify-content-center">
-                <CPagination>
-                    <CPaginationItem active>1</CPaginationItem>
-                    <CPaginationItem>2</CPaginationItem>
-                    <CPaginationItem>3</CPaginationItem>
-                </CPagination>
-                </div>
-            </CCardFooter>
-            </CCard>
-        </CContainer>
-
-        {/* ------------------ TOASTS ------------------ */}
-        <CToaster placement="top-end">
-            {toasts.map((t) => (
-            <CToast key={t.id} autohide delay={2500} color={t.type} visible>
-                <CToastHeader closeButton>
-                <strong className="me-auto">{t.message}</strong>
-                </CToastHeader>
-                <CToastBody>Operación realizada con éxito.</CToastBody>
-            </CToast>
-            ))}
-        </CToaster>
-
-        {/* ------------------ MODAL EDITAR ------------------ */}
-        <CModal visible={editVisible} onClose={() => setEditVisible(false)}>
-            <CModalHeader>
-            <CModalTitle>Editar Empleado</CModalTitle>
-            </CModalHeader>
-
-            <CModalBody>
-            {selected && (
-                <CForm>
-                <CFormInput
-                    className="mb-3"
-                    label="Nombre"
-                    value={selected.nombre}
-                    onChange={(e) => setSelected({ ...selected, nombre: e.target.value })}
-                />
-
-                <CFormInput
-                    className="mb-3"
-                    label="Cargo"
-                    value={selected.cargo}
-                    onChange={(e) => setSelected({ ...selected, cargo: e.target.value })}
-                />
-                </CForm>
-            )}
-            </CModalBody>
-
-            <CModalFooter>
-            <CButton color="secondary" onClick={() => setEditVisible(false)}>
-                Cancelar
-            </CButton>
-
-            <CButton color="success" onClick={confirmEdit}>
-                Guardar Cambios
-            </CButton>
-            </CModalFooter>
-        </CModal>
-
-        {/* ------------------ MODAL ELIMINAR ------------------ */}
-        <CModal visible={deleteVisible} onClose={() => setDeleteVisible(false)}>
-            <CModalHeader>
-            <CModalTitle className="text-danger">Confirmar Eliminación</CModalTitle>
-            </CModalHeader>
-
-            <CModalBody>
-            {selected && (
-                <p>
-                ¿Eliminar al empleado <strong>{selected.nombre}</strong>?
-                </p>
-            )}
-            </CModalBody>
-
-            <CModalFooter>
-            <CButton color="secondary" onClick={() => setDeleteVisible(false)}>
-                Cancelar
-            </CButton>
-
-            <CButton color="danger" onClick={confirmDelete}>
-                Eliminar
-            </CButton>
-            </CModalFooter>
-        </CModal>
-        </>
-    )
-    }
-
-    export default ListEmpleados
+export default ListEmpleados

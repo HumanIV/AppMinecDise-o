@@ -2,19 +2,18 @@ import React from 'react'
 import { CFooter } from '@coreui/react'
 
 const AppFooter = () => {
+  const year = new Date().getFullYear()
+
   return (
     <CFooter className="px-4">
       <div>
-        <a href="https://coreui.io" target="_blank" rel="noopener noreferrer">
-          CoreUI
-        </a>
-        <span className="ms-1">&copy; 2025 creativeLabs.</span>
+        <span className="fw-medium" style={{ color: 'var(--eco-700)' }}>ECOGEST</span>
+        <span className="ms-1 text-muted">© {year} Ministerio del Ecosocialismo.</span>
       </div>
       <div className="ms-auto">
-        <span className="me-1">Powered by</span>
-        <a href="https://coreui.io/react" target="_blank" rel="noopener noreferrer">
-          CoreUI React Admin &amp; Dashboard Template
-        </a>
+        <span className="text-muted" style={{ fontSize: '0.8rem' }}>
+          Sistema de Gestión Administrativa v1.0.0
+        </span>
       </div>
     </CFooter>
   )

@@ -1,152 +1,98 @@
-import { element, elementType } from 'prop-types'
 import React from 'react'
 
-// Dashboard
-const Dashboard = React.lazy(() => import('./views/dashboard/Dashboard'))
-
-// Base
-const Tabs = React.lazy(() => import('./views/base/tabs/Tabs'))
-const Products = React.lazy(() => import('./views/base/products/products'))
-
-// Login / Register (si planeas usarlos)
+// Páginas de autenticación
 const Login = React.lazy(() => import('./views/pages/login/Login'))
 const Register = React.lazy(() => import('./views/pages/register/Register'))
 
-//RUTA
-const Buttons = React.lazy(() => import('./views/buttons/buttons/Buttons'))
-
-//Users
-const Users = React.lazy(() => import('./views/users/users'))
-
-
-
-
-//RUTAS
-
-//Inicio
-
-const Inicio = React.lazy(() => import ('./views/Inicio/Inicio'))
+// Inicio
+const Inicio = React.lazy(() => import('./views/Inicio/Inicio'))
 
 // Gestión Administrativa
-
 const AdminPanel = React.lazy(() => import('./views/GestionAdministrativa/AdminPanel'))
+const Inventario = React.lazy(() => import('./views/GestionAdministrativa/Inventario/Inventario'))
+const Proveedores = React.lazy(
+  () => import('./views/GestionAdministrativa/Proveedores/Proveedores'),
+)
+const BandejaAdministrativa = React.lazy(
+  () => import('./views/GestionAdministrativa/BandejaAdministrativa/BandejaAdministrativa'),
+)
+const gestionTramites = React.lazy(
+  () => import('./views/GestionAdministrativa/Tramites/gestionTramites'),
+)
+const gestionDenuncias = React.lazy(
+  () => import('./views/GestionAdministrativa/GestionDenuncias/gestionDenuncias'),
+)
+const cuadrillas = React.lazy(() => import('./views/GestionAdministrativa/cuadrillas/cuadrillas'))
 
-//Recursos Humanos RRHH
-
+// RRHH - Panel
 const PanelRRHH = React.lazy(() => import('./views/RRHH/PanelRRHH'))
 
-//Empleados
-const listEmpleados= React.lazy(()=> import('./views/RRHH/Empleados/listEmpleados'))
-const nuevoEmpleado= React.lazy(()=> import('./views/RRHH/Empleados/nuevoEmpleado'))
-const perfilEmpleado= React.lazy(()=> import('./views/RRHH/Empleados/perfilEmpleado'))
+// RRHH - Empleados
+const listEmpleados = React.lazy(() => import('./views/RRHH/Empleados/listEmpleados'))
+const nuevoEmpleado = React.lazy(() => import('./views/RRHH/Empleados/nuevoEmpleado'))
+const perfilEmpleado = React.lazy(() => import('./views/RRHH/Empleados/perfilEmpleado'))
 
-//Expediente
-const Expedientes= React.lazy(()=> import('./views/RRHH/Expedientes/Expedientes'))
-const VerExpediente= React.lazy(()=> import('./views/RRHH/Expedientes/verExpediente'))
-const nuevoExpediente= React.lazy(()=> import('./views/RRHH/Expedientes/nuevoExpediente'))
+// RRHH - Expedientes
+const listExpedientes = React.lazy(() => import('./views/RRHH/Expedientes/listExpedientes'))
 
-//solicitudes
+// RRHH - Solicitudes
+const listSolicitudes = React.lazy(() => import('./views/RRHH/Solicitudes/listSolicitudes'))
 
-const listSolicitudes= React.lazy(()=> import('./views/RRHH/Solicitudes/listSolicitudes'))
-const Solicitudes= React.lazy(()=> import('./views/RRHH/Solicitudes/Solicitudes'))
+// RRHH - Estructura Organizativa
+const EstructuraOrg = React.lazy(() => import('./views/RRHH/EstructuraOrg/EstructuraOrg'))
 
-
-//Vacaciones
-
-const solicitarVacaciones= React.lazy(() => import('./views/RRHH/Vacaciones/solicitarVacaciones'))
-const Vacaciones= React.lazy(() => import('./views/RRHH/Vacaciones/Vacaciones'))
-
-
-//Reportes y Estadísticas
-
-const Reports = React.lazy(() => import('./views/Reportes/Reports'))
-
-
-//FIN RUTAS AGG
-
-
-
-//Rutas gestion administrativas
-
-const AdministracionFinanciera = React.lazy(()=> import('./views/GestionAdministrativa/AdministracionFinanciera/AdministracionFinanciera'))
-
-const Planificacion = React.lazy (()=> import('./views/GestionAdministrativa/Planificacion/Planificacion'))
-
-const Servicios= React.lazy (()=> import ('./views/GestionAdministrativa/Servicios/Servicios'))
-
-const Inventario= React.lazy (()=> import ('./views/GestionAdministrativa/Inventario/Inventario'))
-
-const Documentacion= React.lazy (()=> import ('./views/GestionAdministrativa/Documentacion/Documentacion'))
-
-const Auditoria= React.lazy (()=> import ('./views/GestionAdministrativa/Auditoria/Auditoria'))
-
-
-
-
+// Usuarios - Portal Ciudadano
+const MisTramites = React.lazy(() => import('./views/usuarios/MisTramites/index'))
+const MisDenuncias = React.lazy(() => import('./views/usuarios/MisDenuncias/index'))
+const Perfil = React.lazy(() => import('./views/usuarios/perfilUsers/perfilUsers'))
 
 const routes = [
   // Página principal
   { path: '/', exact: true, name: 'Home' },
 
-  // Dashboard
-  { path: '/dashboard', name: 'Dashboard', element: Dashboard },
-
-  // Base (Gestión de Contenido)
-  { path: '/base/tabs', name: 'Tabs', element: Tabs },
-  { path: '/base/products', name: 'Products', element: Products },
-
-  // Login y Register
+  // Autenticación
   { path: '/login', name: 'Login', element: Login },
   { path: '/register', name: 'Register', element: Register },
-  //RUTA
-  {path: '/buttons/buttons', name: 'Buttons', element: Buttons},
-  //Users
-  {path: '/users', name: 'Users', element: Users},
 
-  //RUTAS
-  {path: '/Inicio', name: 'Inicio', element: Inicio},
-  {path: '/AdminPanel', name: 'AdminPanel', element: AdminPanel}, // Gestión Administrativa
+  // Inicio
+  { path: '/Inicio', name: 'Inicio', element: Inicio },
 
+  // Mi Cuenta
+  { path: '/Perfil', name: 'Perfil', element: Perfil },
 
+  // Gestión Administrativa
+  { path: '/AdminPanel', name: 'Panel General', element: AdminPanel },
+  {
+    path: '/BandejaAdministrativa',
+    name: 'Bandeja Administrativa',
+    element: BandejaAdministrativa,
+  },
+  { path: '/gestionTramites', name: 'Gestión de Trámites', element: gestionTramites },
+  { path: '/gestionDenuncias', name: 'Gestión de Denuncias', element: gestionDenuncias },
+  { path: '/cuadrillas', name: 'Equipos de Campo', element: cuadrillas },
+  { path: '/Inventario', name: 'Inventario', element: Inventario },
+  { path: '/Proveedores', name: 'Proveedores', element: Proveedores },
 
-  //modulo rrhh
-  {path: '/PanelRRHH', name: 'PanelRRHH', element: PanelRRHH}, // Recursos Humanos RRHH
-  {path:'/listEmpleados', name:'listEmpleados', element:listEmpleados},
-  {path:'/nuevoEmpleado', name:'nuevoEmpleado', element:nuevoEmpleado},
-  {path:'/perfilEmpleado', name:'perfilEmpleado', element:perfilEmpleado},
-  {path:'/Expedientes', name:'Expedientes',element:Expedientes},
-  {path:'/verExpediente/:id', name:'VerExpediente', element:VerExpediente},
-  {path:'/nuevoExpediente',name:'nuevoExpediente', element:nuevoExpediente},
-  {path:'/listSolicitudes',name:'listSolicitudes', element:listSolicitudes},
-  {path:'/Solicitudes', name:'Solicitudes', element:Solicitudes},
-  {path:'/solicitarVacaciones', name:'solicitarVacaciones',element:solicitarVacaciones},
-  {path:'/Vacaciones', name:'Vacaciones', element:Vacaciones},
-  //FIN DEL MODULO RRHH
+  // RRHH - Panel
+  { path: '/PanelRRHH', name: 'Panel RRHH', element: PanelRRHH },
 
+  // RRHH - Empleados
+  { path: '/listEmpleados', name: 'Empleados', element: listEmpleados },
+  { path: '/nuevoEmpleado', name: 'Nuevo Empleado', element: nuevoEmpleado },
+  { path: '/perfilEmpleado/:id', name: 'Perfil Empleado', element: perfilEmpleado },
 
+  // RRHH - Expedientes
+  { path: '/Expedientes', name: 'Expedientes', element: listExpedientes },
 
+  // RRHH - Solicitudes
+  { path: '/listSolicitudes', name: 'Solicitudes RRHH', element: listSolicitudes },
 
-  
-  //RUTAS GESTION ADMINISTRATIVA
-  {path:'/AdministracionFinanciera', name:'AdministracionFinanciera', element:AdministracionFinanciera},
-  {path:'/Planificacion', name:'Planificacion', element:Planificacion},
-  {path:'/Servicios', name:'Servicios', element:Servicios},
-  {path:'/Inventario', name:'Inventario', element:Inventario},
-  {path:'/Documentacion', name:'Documentacion', element:Documentacion},
-  {path:'/Auditoria', name:'Auditoria', element:Auditoria},
+  // RRHH - Estructura Organizativa
+  { path: '/EstructuraOrg', name: 'Estructura Organizativa', element: EstructuraOrg },
 
-  //fin modulo gestion administrativa
-
-
-
-  {path: '/Reports', name: 'Reports', element: Reports}, // Reportes y Estadísticas
-
-  //FIN RUTAS AGG
-
-
-
-
-
+  // Portal Ciudadano (accesibles pero no en nav)
+  { path: '/mis-tramites', name: 'Mis Trámites', element: MisTramites },
+  { path: '/mis-denuncias', name: 'Mis Denuncias', element: MisDenuncias },
 ]
 
 export default routes

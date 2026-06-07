@@ -1,430 +1,212 @@
-    import React, { useState } from 'react'
-    import { Link } from 'react-router-dom'
-    import {
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCardFooter,
-    CButton,
-    CCol,
-    CContainer,
-    CRow,
-    CSpinner,
-    CAccordion,
-    CAccordionItem,
-    CAccordionHeader,
-    CAccordionBody,
-    CBadge
-    } from '@coreui/react'
+import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  CButton,
+  CCol,
+  CContainer,
+  CRow,
+  CSpinner,
+  CBadge
+} from '@coreui/react'
+import { useColorModes } from '@coreui/react'
+import CIcon from '@coreui/icons-react'
+import { 
+  cilApps, 
+  cilBook, 
+  cilLibraryBuilding, 
+  cilReportSlash,
+  cilSettings,
+  cilChart,
+  cilPeople,
+  cilNotes,
+  cilStorage,
+  cilChartLine,
+  cilBank,
+  cilChevronRight,
+  cilChevronBottom,
+  cilChevronTop,
+  cilCalendar as cilCalendarIcon,
+  cilFile,
+  cilUserPlus,
+  cilBriefcase,
+  cilCalculator
+} from '@coreui/icons'
 
-    import CIcon from '@coreui/icons-react'
-    import { 
-    cilApps, 
-    cilBook, 
-    cilCart, 
-    cilDollar, 
-    cilLibraryBuilding, 
-    cilReportSlash,
-    cilUser,
-    cilSettings,
-    cilBuilding,
-    cilChart,
-    cilPeople,
-    cilCalendar,
-    cilTask,
-    cilBriefcase,
-    cilCalculator,
-    cilListRich,
-    cilStorage,
-    cilChartLine,
-    cilBank,
-    cilFactory,
-    cilChevronRight,
-    cilChevronBottom,
-    cilChevronTop,
-    cilCalendar as cilCalendarIcon,
-    cilFile,
-    cilUserPlus,
-    cilNotes,
-    cilAddressBook,
-    cilClipboard,
-    } from '@coreui/icons'
+const Inicio = () => {
+  const { colorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const [loadingModule, setLoadingModule] = useState(null)
+  const [expandedModule, setExpandedModule] = useState(1) // Expand first one by default
 
-    const Usuarios = () => {
-    const [loadingModule, setLoadingModule] = useState(null)
-    const [expandedModule, setExpandedModule] = useState(null)
+  const handleModuleClick = (moduleId) => {
+    setLoadingModule(moduleId)
+    setExpandedModule(expandedModule === moduleId ? null : moduleId)
+    setTimeout(() => {
+      setLoadingModule(null)
+    }, 500)
+  }
 
-    const handleModuleClick = (moduleId) => {
-        setLoadingModule(moduleId)
-        // Alternar expansión
-        setExpandedModule(expandedModule === moduleId ? null : moduleId)
-        
-        setTimeout(() => {
-        setLoadingModule(null)
-        }, 500)
+  const isDark = colorMode === 'dark'
+
+  const moduleColors = {
+    1: { color: '#43A047', bg: isDark ? 'rgba(67, 160, 71, 0.1)' : 'rgba(67, 160, 71, 0.05)' },
+    2: { color: '#059669', bg: isDark ? 'rgba(5, 150, 105, 0.1)' : 'rgba(5, 150, 105, 0.05)' },
+    3: { color: '#D97706', bg: isDark ? 'rgba(217, 119, 6, 0.1)' : 'rgba(217, 119, 6, 0.05)' }
+  }
+
+  const mainModules = [
+    {
+      id: 1,
+      title: "Gestión Administrativa",
+      description: "Administración general del sistema",
+      icon: cilLibraryBuilding,
+      subModules: [
+        { name: "Panel Administrativo", description: "Dashboard y configuración principal", icon: cilSettings, link: "/AdminPanel", badge: "Principal" },
+        { name: "Planificación", description: "Planificación estratégica", icon: cilChartLine, link: "/Planificacion", badge: "Estratégico" },
+        { name: "Administración Financiera", description: "Gestión de finanzas", icon: cilBank, link: "/AdministracionFinanciera", badge: "Finanzas" },
+        { name: "Inventario", description: "Control de activos y existencias", icon: cilStorage, link: "/Inventario", badge: "Activos" },
+      ]
+    },
+    {
+      id: 2,
+      title: "Recursos Humanos",
+      description: "Gestión de personal y nómina",
+      icon: cilBook,
+      subModules: [
+        { name: "Panel RRHH", description: "Dashboard principal de RRHH", icon: cilChart, link: "/PanelRRHH", badge: "Dashboard" },
+        { name: "Lista de Empleados", description: "Ver y gestionar empleados", icon: cilPeople, link: "/listEmpleados", badge: "Empleados" },
+        { name: "Nuevo Empleado", description: "Registrar nuevo personal", icon: cilUserPlus, link: "/nuevoEmpleado", badge: "Alta" },
+        { name: "Expedientes", description: "Gestión de expedientes", icon: cilFile, link: "/Expedientes", badge: "Archivos" },
+      ]
+    },
+    {
+      id: 3,
+      title: "Reportes",
+      description: "Generación de reportes del sistema",
+      icon: cilReportSlash,
+      subModules: [
+        { name: "Reportes Administrativos", description: "Gestión administrativa", icon: cilChartLine, link: "/Reports", badge: "Admin" },
+        { name: "Reportes RRHH", description: "Estadísticas de RRHH", icon: cilPeople, link: "/reportesRRHH", badge: "Personal" },
+      ]
     }
+  ]
 
-    // Datos de los módulos principales
-    const mainModules = [
-        {
-        id: 1,
-        title: "Gestión Administrativa",
-        description: "Administración general del sistema",
-        icon: cilLibraryBuilding,
-        color: "primary",
-        subModules: [
-            {
-            name: "Panel Administrativo",
-            description: "Dashboard y configuración principal",
-            icon: cilSettings,
-            link: "/AdminPanel",
-            badge: "Principal"
-            },
-            {
-            name: "Planificación",
-            description: "Planificación estratégica y proyectos",
-            icon: cilChartLine,
-            link: "/Planificacion",
-            badge: "Estratégico"
-            },
-            {
-            name: "Administración Financiera",
-            description: "Gestión de finanzas y presupuestos",
-            icon: cilBank,
-            link: "/AdministracionFinanciera",
-            badge: "Finanzas"
-            },
-            {
-            name: "Inventario",
-            description: "Control de activos y existencias",
-            icon: cilStorage,
-            link: "/Inventario",
-            badge: "Activos"
-            },
-        ]
-        },
-        {
-        id: 2,
-        title: "Recursos Humanos",
-        description: "Gestión de personal y nómina",
-        icon: cilBook,
-        color: "success",
-        subModules: [
-            {
-            name: "Panel RRHH",
-            description: "Dashboard principal de recursos humanos",
-            icon: cilChart,
-            link: "/PanelRRHH",
-            badge: "Dashboard"
-            },
-            {
-            name: "Lista de Empleados",
-            description: "Ver y gestionar todos los empleados",
-            icon: cilPeople,
-            link: "/listEmpleados",
-            badge: "Empleados"
-            },
-            {
-            name: "Nuevo Empleado",
-            description: "Registrar nuevo personal en el sistema",
-            icon: cilUserPlus,
-            link: "/nuevoEmpleado",
-            badge: "Alta"
-            },
-            {
-            name: "Expedientes",
-            description: "Gestión de expedientes de empleados",
-            icon: cilFile,
-            link: "/Expedientes",
-            badge: "Archivos"
-            },
-            {
-            name: "Lista de Solicitudes",
-            description: "Solicitudes y permisos de personal",
-            icon: cilNotes,
-            link: "/listSolicitudes",
-            badge: "Solicitudes"
-            },
-        ]
-        },
-        {
-        id: 3,
-        title: "Reportes",
-        description: "Generación de reportes del sistema",
-        icon: cilReportSlash,
-        color: "warning",
-        subModules: [
-            {
-            name: "Reportes Administrativos",
-            description: "Reportes de gestión administrativa",
-            icon: cilChartLine,
-            link: "/reportesAdmin",
-            badge: "Admin"
-            },
-            {
-            name: "Reportes RRHH",
-            description: "Estadísticas de recursos humanos",
-            icon: cilPeople,
-            link: "/reportesRRHH",
-            badge: "Personal"
-            },
-            {
-            name: "Reportes Financieros",
-            description: "Reportes económicos y financieros",
-            icon: cilCalculator,
-            link: "/reportesFinancieros",
-            badge: "Finanzas"
-            },
-            {
-            name: "Reportes de Inventario",
-            description: "Reportes de activos y existencias",
-            icon: cilStorage,
-            link: "/reportesInventario",
-            badge: "Activos"
-            }
-        ]
-        }
-    ]
-
-    const renderSubModules = (module) => {
-        return (
-        <>
-            <div className="mb-4">
-            <h6 className="text-muted mb-3">
-                <CIcon icon={module.id === 1 ? cilBriefcase : module.id === 2 ? cilPeople : cilReportSlash} className="me-2" />
-                <small>{module.id === 1 ? 'MÓDULOS ADMINISTRATIVOS' : module.id === 2 ? 'MÓDULOS DE RECURSOS HUMANOS' : 'TIPOS DE REPORTES'}</small>
-            </h6>
-            <p className="text-muted small">
-                Selecciona un módulo específico para acceder a sus funcionalidades
+  return (
+    <CContainer fluid className="px-0">
+      <div className="premium-panel mb-5" style={{ padding: '3rem' }}>
+        <div className="d-flex justify-content-between align-items-center mb-5">
+          <div>
+            <h1 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '2.5rem', color: isDark ? '#FFF' : '#111827', marginBottom: '0.5rem' }}>
+              Módulos del Sistema
+            </h1>
+            <p style={{ fontSize: '1.1rem', color: isDark ? '#9CA3AF' : '#6B7280', margin: 0 }}>
+              Selecciona un módulo para acceder a sus funcionalidades
             </p>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: isDark ? '#9CA3AF' : '#6B7280' }}>
+              <CIcon icon={cilCalendarIcon} />
+              <span>{new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
-            
-            <CRow className="g-4">
-            {module.subModules.map((subModule, index) => (
-                <CCol lg={4} md={6} key={index}>
-                <CCard className="h-100 shadow-sm border-0 hover-lift">
-                    <CCardBody className="p-4 d-flex flex-column">
-                    {/* Icono del sub-módulo */}
-                    <div className={`bg-${module.color} bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3 mx-auto`}>
-                        <CIcon 
-                        icon={subModule.icon} 
-                        size="xl" 
-                        className={`text-${module.color}`}
-                        />
-                    </div>
-                    
-                    {/* Badge */}
-                    <div className="text-center mb-2">
-                        <CBadge color={module.color} className="mb-2">
-                        {subModule.badge}
-                        </CBadge>
-                    </div>
-                    
-                    {/* Título y descripción */}
-                    <div className="text-center mb-3">
-                        <h6 className="fw-bold mb-2">{subModule.name}</h6>
-                        <p className="text-muted small mb-0">{subModule.description}</p>
-                    </div>
-                    
-                    {/* Botón de acceso */}
-                    <div className="mt-auto pt-3">
-                        <Link to={subModule.link} className="text-decoration-none">
-                        <CButton 
-                            color={module.color} 
-                            variant="outline"
-                            className="w-100 d-flex align-items-center justify-content-center"
-                        >
-                            Acceder
-                            <CIcon icon={cilChevronRight} className="ms-2" />
-                        </CButton>
+          </div>
+        </div>
+
+        <div className="d-flex flex-column" style={{ gap: '1.5rem' }}>
+          {mainModules.map((module) => (
+            <div 
+              key={module.id} 
+              style={{
+                border: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}`,
+                borderRadius: '20px',
+                padding: '1.5rem',
+                background: expandedModule === module.id 
+                  ? (isDark ? 'rgba(255,255,255,0.02)' : '#F9FAFB') 
+                  : 'transparent',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              <div 
+                className="d-flex align-items-center justify-content-between" 
+                style={{ cursor: 'pointer' }}
+                onClick={() => handleModuleClick(module.id)}
+              >
+                <div className="d-flex align-items-center">
+                  <div style={{
+                    width: '56px', height: '56px', borderRadius: '16px',
+                    background: moduleColors[module.id].bg, color: moduleColors[module.id].color,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    marginRight: '1rem'
+                  }}>
+                    <CIcon icon={module.icon} size="xl" />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: '1.25rem', color: isDark ? '#FFF' : '#111827' }}>
+                      {module.title}
+                    </h3>
+                    <span style={{ color: isDark ? '#9CA3AF' : '#6B7280', fontSize: '0.875rem' }}>{module.description}</span>
+                  </div>
+                </div>
+                <div>
+                  {loadingModule === module.id ? <CSpinner size="sm" /> : <CIcon icon={expandedModule === module.id ? cilChevronTop : cilChevronBottom} size="lg" style={{ color: isDark ? '#9CA3AF' : '#6B7280' }} />}
+                </div>
+              </div>
+
+              {expandedModule === module.id && (
+                <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}` }}>
+                  <CRow className="g-4">
+                    {module.subModules.map((sub, index) => (
+                      <CCol lg={3} md={6} key={index}>
+                        <Link to={sub.link} style={{ textDecoration: 'none' }}>
+                          <div 
+                            style={{
+                              background: isDark ? 'rgba(0,0,0,0.2)' : '#FFFFFF',
+                              border: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}`,
+                              borderRadius: '16px',
+                              padding: '1.5rem',
+                              height: '100%',
+                              transition: 'all 0.3s ease',
+                              boxShadow: '0 4px 6px rgba(0,0,0,0.02)'
+                            }}
+                            onMouseEnter={e => {
+                              e.currentTarget.style.transform = 'translateY(-4px)';
+                              e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.06)';
+                              e.currentTarget.style.borderColor = moduleColors[module.id].color;
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.transform = 'translateY(0)';
+                              e.currentTarget.style.boxShadow = '0 4px 6px rgba(0,0,0,0.02)';
+                              e.currentTarget.style.borderColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                              <div style={{
+                                width: '40px', height: '40px', borderRadius: '10px',
+                                background: moduleColors[module.id].bg, color: moduleColors[module.id].color,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center'
+                              }}>
+                                <CIcon icon={sub.icon} size="lg" />
+                              </div>
+                              <span style={{
+                                fontSize: '0.7rem', fontWeight: 600, padding: '4px 8px', borderRadius: '6px',
+                                background: moduleColors[module.id].bg, color: moduleColors[module.id].color
+                              }}>
+                                {sub.badge}
+                              </span>
+                            </div>
+                            <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: isDark ? '#FFF' : '#111827', marginBottom: '0.5rem' }}>{sub.name}</h4>
+                            <p style={{ fontSize: '0.85rem', color: isDark ? '#9CA3AF' : '#6B7280', margin: 0 }}>{sub.description}</p>
+                          </div>
                         </Link>
-                    </div>
-                    </CCardBody>
-                </CCard>
-                </CCol>
-            ))}
-            </CRow>
-            
-            {/* Acceso rápido al panel principal */}
-            <div className="mt-5 pt-4 border-top">
-            <div className="d-flex justify-content-between align-items-center">
-                <div>
-                <h6 className="mb-1">
-                    <CIcon icon={module.icon} className="me-2" />
-                    Panel Principal de {module.title}
-                </h6>
-                <p className="text-muted small mb-0">
-                    Vista consolidada de todos los módulos de {module.title.toLowerCase()}
-                </p>
+                      </CCol>
+                    ))}
+                  </CRow>
                 </div>
-                <Link to={
-                module.id === 1 ? "/AdminPanel" : 
-                module.id === 2 ? "/PanelRRHH" : 
-                "/Reports"
-                }>
-                <CButton color={module.color}>
-                    <CIcon icon={cilApps} className="me-2" />
-                    Ir al Panel Principal
-                </CButton>
-                </Link>
+              )}
             </div>
-            </div>
-        </>
-        )
-    }
+          ))}
+        </div>
+      </div>
+    </CContainer>
+  )
+}
 
-    return (
-        <CContainer className="mt-4">
-        <CCard className="shadow-lg border-0">
-            <CCardHeader className="bg-dark text-white py-4">
-            <div className="d-flex justify-content-between align-items-center">
-                <div>
-                <h4 className="mb-1">
-                    <CIcon icon={cilApps} className="me-2" />
-                    Módulos del Sistema
-                </h4>
-                <p className="text-light mb-0 opacity-75">
-                    Selecciona un módulo para acceder a sus funcionalidades
-                </p>
-                </div>
-                <CBadge  className="fs-6 px-3 py-2">
-                {mainModules.length} Módulos Principales
-                </CBadge>
-            </div>
-            </CCardHeader>
-
-            <CCardBody className="p-4">
-            <CAccordion activeItemKey={expandedModule}>
-                {mainModules.map((module) => (
-                <CAccordionItem key={module.id} itemKey={module.id}>
-                    <CAccordionHeader onClick={() => handleModuleClick(module.id)}>
-                    <div className="d-flex align-items-center w-100">
-                        {/* Icono del módulo */}
-                        <div className={`bg-${module.color} bg-opacity-10 rounded-circle p-2 me-3`}>
-                        <CIcon 
-                            icon={module.icon} 
-                            className={`text-${module.color}`}
-                            size="lg"
-                        />
-                        </div>
-                        
-                        {/* Información del módulo */}
-                        <div className="flex-grow-1">
-                        <h5 className="mb-0 fw-bold">{module.title}</h5>
-                        <p className="text-muted mb-0 small">{module.description}</p>
-                        </div>
-                        
-                        {/* Indicador de estado */}
-                        <div className="d-flex align-items-center">
-                        <CBadge color={module.color} className="me-3">
-                            {module.subModules.length} Sub-módulos
-                        </CBadge>
-                        {loadingModule === module.id ? (
-                            <CSpinner size="sm" />
-                        ) : (
-                            <CIcon 
-                            icon={expandedModule === module.id ? cilChevronTop : cilChevronBottom} 
-                            className="text-muted"
-                            />
-                        )}
-                        </div>
-                    </div>
-                    </CAccordionHeader>
-                    
-                    <CAccordionBody>
-                    {renderSubModules(module)}
-                    </CAccordionBody>
-                </CAccordionItem>
-                ))}
-            </CAccordion>
-
-            {/* Módulos adicionales (siempre visibles) */}
-            <div className="mt-5 pt-4 border-top">
-                <h5 className="mb-4">
-                <CIcon icon={cilApps} className="me-2" />
-                Accesos Rápidos
-                </h5>
-                <CRow className="g-3">
-                {[
-                    { 
-                    name: "Dashboard", 
-                    description: "Vista general del sistema",
-                    icon: cilChart, 
-                    color: "info",
-                    link: "/dashboard"
-                    },
-                    { 
-                    name: "Configuración", 
-                    description: "Ajustes del sistema",
-                    icon: cilSettings, 
-                    color: "secondary",
-                    link: "/configuracion"
-                    },
-                    { 
-                    name: "Ayuda y Soporte", 
-                    description: "Documentación y ayuda",
-                    icon: cilBook, 
-                    color: "success",
-                    link: "/ayuda"
-                    }
-                ].map((extra, index) => (
-                    <CCol md={4} key={index}>
-                    <Link to={extra.link} className="text-decoration-none">
-                        <CCard className="border-0 hover-lift">
-                        <CCardBody className="p-3 d-flex align-items-center">
-                            <div className={`bg-${extra.color} bg-opacity-10 rounded-circle p-3 me-3`}>
-                            <CIcon icon={extra.icon} className={`text-${extra.color}`} size="lg" />
-                            </div>
-                            <div className="flex-grow-1">
-                            <h6 className="mb-0 fw-bold">{extra.name}</h6>
-                            <small className="text-muted">{extra.description}</small>
-                            </div>
-                            <CIcon icon={cilChevronRight} className="text-muted" />
-                        </CCardBody>
-                        </CCard>
-                    </Link>
-                    </CCol>
-                ))}
-                </CRow>
-            </div>
-            </CCardBody>
-            
-            <CCardFooter className=" border-top py-3">
-            <div className="d-flex justify-content-between align-items-center">
-                <small className="text-muted">
-                <CIcon icon={cilCalendarIcon} className="me-1" />
-                Última actualización: Hoy, {new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                </small>
-                <small className="text-muted">
-                Sistema v2.1.0 • Usuario: Administrador
-                </small>
-            </div>
-            </CCardFooter>
-        </CCard>
-
-        {/* Estilos personalizados */}
-        <style>
-            {`
-            .hover-lift {
-                transition: transform 0.2s ease, box-shadow 0.2s ease;
-                border-radius: 10px;
-            }
-            .hover-lift:hover {
-                transform: translateY(-3px);
-                box-shadow: 0 5px 15px rgba(0,0,0,0.1) !important;
-            }
-            .accordion-button:not(.collapsed) {
-                background-color: rgba(var(--cui-primary-rgb), 0.05) !important;
-                border-color: rgba(var(--cui-primary-rgb), 0.1) !important;
-            }
-            .badge {
-                border-radius: 8px;
-                font-weight: 500;
-            }
-            `}
-        </style>
-        </CContainer>
-    )
-    }
-
-    export default Usuarios
+export default Inicio
